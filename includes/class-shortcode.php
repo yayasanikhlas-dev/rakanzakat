@@ -382,10 +382,6 @@ class RakanZakat_Shortcode {
 <footer class="rz-status-footer">
 	<div class="rz-status-footer__inner">
 		<span>&copy; <?php echo esc_html( wp_date( 'Y' ) . ' ' . $name ); ?></span>
-		<?php if ( '' !== trim( (string) $s['brand_footer'] ) ) : ?>
-			<span aria-hidden="true">&middot;</span>
-			<span><?php echo esc_html( $s['brand_footer'] ); ?></span>
-		<?php endif; ?>
 	</div>
 </footer>
 <?php wp_footer(); ?>
