@@ -305,10 +305,13 @@ class RakanZakat_Portal {
 		}
 		if ( 'pembayaran' === $tab ) {
 			return array(
-				'min_amount'     => (float) ( $p['min_amount'] ?? 10 ),
+				'min_amount'     => max( 1, (float) ( $p['min_amount'] ?? 1 ) ),
 				'thankyou_page'  => (int) ( $p['thankyou_page'] ?? 0 ),
 				'failed_page'    => (int) ( $p['failed_page'] ?? 0 ),
 				'amount_presets' => sanitize_text_field( $p['amount_presets'] ?? '' ),
+				'failed_title'   => sanitize_text_field( $p['failed_title'] ?? '' ),
+				'failed_message' => sanitize_text_field( $p['failed_message'] ?? '' ),
+				'failed_signoff' => sanitize_textarea_field( $p['failed_signoff'] ?? '' ),
 			);
 		}
 		if ( 'affiliate' === $tab ) {
@@ -803,10 +806,15 @@ document.addEventListener("click", function (e) {
 			echo '<div class="rzp-copy"><input readonly value="' . esc_attr( rest_url( 'rakanzakat/v1/billplz/callback' ) ) . '"><button type="button" class="js-rzp-copy rzp-btn rzp-btn--ghost" data-copy="' . esc_attr( rest_url( 'rakanzakat/v1/billplz/callback' ) ) . '">Salin</button></div></div>';
 		} elseif ( 'pembayaran' === $tab ) {
 			echo '<div class="rzp-card rzp-card-form"><h2>Pembayaran</h2>';
-			echo '<label>Amaun minimum (RM)<input type="number" step="0.01" name="min_amount" value="' . esc_attr( $s['min_amount'] ) . '"></label>';
+			echo '<label>Amaun minimum (RM)<input type="number" step="0.01" min="1" name="min_amount" value="' . esc_attr( $s['min_amount'] ) . '"></label>';
 			echo '<label>ID halaman terima kasih<input type="number" name="thankyou_page" value="' . esc_attr( $s['thankyou_page'] ) . '"></label>';
 			echo '<label>ID halaman gagal<input type="number" name="failed_page" value="' . esc_attr( $s['failed_page'] ) . '"></label>';
 			echo '<label>Chip amaun (pisah koma)<input name="amount_presets" value="' . esc_attr( $s['amount_presets'] ) . '"></label></div>';
+			echo '<div class="rzp-card rzp-card-form"><h2>Halaman Gagal / Belum Selesai</h2>';
+			echo '<p>Guna shortcode <code>[rakanzakat_failed]</code>. No. telefon &amp; emel diambil dari tab Jenama (disembunyikan jika kosong).</p>';
+			echo '<label>Tajuk<input name="failed_title" placeholder="Maaf, status pembayaran masih diproses." value="' . esc_attr( $s['failed_title'] ) . '"></label>';
+			echo '<label>Mesej<input name="failed_message" placeholder="Sistem masih belum menerima status pembayaran anda." value="' . esc_attr( $s['failed_message'] ) . '"></label>';
+			echo '<label>Tandatangan (satu baris setiap ayat)<textarea name="failed_signoff" rows="3" placeholder="' . esc_attr( "Yang Benar\nNama Organisasi\nPenolong Amil Zakat Selangor" ) . '">' . esc_textarea( $s['failed_signoff'] ) . '</textarea></label></div>';
 		} elseif ( 'affiliate' === $tab ) {
 			echo '<div class="rzp-card rzp-card-form"><h2>Affiliate</h2>';
 			echo '<label>Komisen lalai (%)<input type="number" step="0.1" name="default_commission_pct" value="' . esc_attr( $s['default_commission_pct'] ) . '"></label>';

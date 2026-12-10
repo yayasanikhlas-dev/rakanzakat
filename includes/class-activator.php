@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 class RakanZakat_Activator {
 
-	const DB_VERSION = '1.5.1';
+	const DB_VERSION = '1.5.2';
 
 	public static function activate() {
 		self::create_tables();
@@ -44,6 +44,68 @@ class RakanZakat_Activator {
 			flush_rewrite_rules();
 			delete_option( 'rakanzakat_rewrite' );
 		}
+		self::migrate_options();
+	}
+
+	/**
+	 * One-off option migrations that must also reach sites already on the
+	 * current DB version.
+	 */
+	private static function migrate_options() {
+		$done = (array) get_option( 'rakanzakat_migrations', array() );
+
+		// 1.9.18: the old RM10 minimum blocked small payments; drop to Billplz's RM1.
+		if ( empty( $done['min_amount_rm1'] ) ) {
+			$settings = get_option( 'rakanzakat_settings', array() );
+			if ( is_array( $settings ) && isset( $settings['min_amount'] ) && 10.0 === (float) $settings['min_amount'] ) {
+				$settings['min_amount'] = 1;
+				update_option( 'rakanzakat_settings', $settings );
+			}
+			$done['min_amount_rm1'] = 1;
+		}
+
+		// 1.9.18: dedicated "payment not completed" page.
+		if ( empty( $done['failed_page'] ) ) {
+			self::create_failed_page();
+			$done['failed_page'] = 1;
+		}
+
+		update_option( 'rakanzakat_migrations', $done );
+	}
+
+	/**
+	 * Create the failed/pending payment page and point the setting at it,
+	 * unless the site already chose a failed page.
+	 */
+	public static function create_failed_page() {
+		$settings = get_option( 'rakanzakat_settings', array() );
+		if ( ! is_array( $settings ) ) {
+			$settings = array();
+		}
+		if ( ! empty( $settings['failed_page'] ) && get_post( (int) $settings['failed_page'] ) ) {
+			return;
+		}
+
+		$existing = get_page_by_path( 'pembayaran-gagal' );
+		$page_id  = $existing ? (int) $existing->ID : (int) wp_insert_post(
+			array(
+				'post_title'   => 'Status Pembayaran',
+				'post_name'    => 'pembayaran-gagal',
+				'post_status'  => 'publish',
+				'post_type'    => 'page',
+				'post_content' => "<!-- wp:shortcode -->\n[rakanzakat_failed]\n<!-- /wp:shortcode -->",
+			)
+		);
+		if ( ! $page_id ) {
+			return;
+		}
+
+		$pages           = (array) get_option( 'rakanzakat_pages', array() );
+		$pages['failed'] = $page_id;
+		update_option( 'rakanzakat_pages', $pages );
+
+		$settings['failed_page'] = $page_id;
+		update_option( 'rakanzakat_settings', $settings );
 	}
 
 	public static function create_tables() {
@@ -209,7 +271,7 @@ class RakanZakat_Activator {
 				'x_signature'    => '',
 				'collection_id'  => '',
 				'sandbox'        => 1,
-				'min_amount'     => 10,
+				'min_amount'     => 1,
 				'thankyou_page'  => 0,
 				'failed_page'    => 0,
 				'track_admins'   => 0,
@@ -252,6 +314,8 @@ class RakanZakat_Activator {
 		$settings                   = get_option( 'rakanzakat_settings', array() );
 		$settings['thankyou_page']  = (int) $thanks_id;
 		update_option( 'rakanzakat_settings', $settings );
+
+		self::create_failed_page();
 	}
 
 	public static function manager_caps() {

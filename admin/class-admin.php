@@ -48,7 +48,7 @@ class RakanZakat_Admin {
 					'x_signature'     => sanitize_text_field( wp_unslash( $_POST['x_signature'] ?? '' ) ),
 					'collection_id'   => sanitize_text_field( wp_unslash( $_POST['collection_id'] ?? '' ) ),
 					'sandbox'         => empty( $_POST['sandbox'] ) ? 0 : 1,
-					'min_amount'      => (float) ( $_POST['min_amount'] ?? 10 ),
+					'min_amount'      => max( 1, (float) ( $_POST['min_amount'] ?? 1 ) ),
 					'thankyou_page'   => (int) ( $_POST['thankyou_page'] ?? 0 ),
 					'failed_page'     => (int) ( $_POST['failed_page'] ?? 0 ),
 					'track_admins'    => empty( $_POST['track_admins'] ) ? 0 : 1,

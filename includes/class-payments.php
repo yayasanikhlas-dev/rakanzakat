@@ -33,7 +33,7 @@ class RakanZakat_Payments {
 		$haul     = sanitize_text_field( $input['haul_year'] ?? '' );
 		$niat     = ! empty( $input['niat'] );
 		$amount   = RakanZakat_Settings::to_sen( $input['amount'] ?? 0 );
-		$min      = RakanZakat_Settings::to_sen( RakanZakat_Settings::get( 'min_amount', 10 ) );
+		$min      = RakanZakat_Settings::to_sen( RakanZakat_Settings::min_amount() );
 
 		if ( strlen( $name ) < 2 ) {
 			return new WP_Error( 'rz_name', __( 'Sila masukkan nama penuh / nama syarikat.', 'rakanzakat' ), array( 'status' => 400 ) );
