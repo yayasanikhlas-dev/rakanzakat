@@ -349,10 +349,66 @@ class RakanZakat_Shortcode {
 				return 'Status Pembayaran — ' . get_bloginfo( 'name' );
 			}
 		);
-		get_header();
-		echo self::failed(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		get_footer();
+		// Own minimal header/footer instead of the theme's, so the screen stays
+		// focused; wp_head()/wp_footer() still load the plugin and theme assets.
+		$s    = RakanZakat_Settings::get_all();
+		$name = '' !== trim( (string) $s['brand_name'] ) ? $s['brand_name'] : get_bloginfo( 'name' );
+		$logo = self::brand_logo_url();
+		?><!doctype html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'rz-status-body' ); ?>>
+<?php wp_body_open(); ?>
+<header class="rz-status-header">
+	<div class="rz-status-header__inner">
+		<a class="rz-status-header__brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
+			<?php if ( $logo ) : ?>
+				<img src="<?php echo esc_url( $logo ); ?>" alt="" height="40">
+			<?php endif; ?>
+			<span><?php echo esc_html( $name ); ?></span>
+		</a>
+		<?php if ( '' !== trim( (string) $s['brand_badge'] ) ) : ?>
+			<span class="rz-status-header__badge"><?php echo esc_html( $s['brand_badge'] ); ?></span>
+		<?php endif; ?>
+	</div>
+</header>
+<main class="rz-status-main">
+	<?php echo self::failed(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+</main>
+<footer class="rz-status-footer">
+	<div class="rz-status-footer__inner">
+		<span>&copy; <?php echo esc_html( wp_date( 'Y' ) . ' ' . $name ); ?></span>
+		<?php if ( '' !== trim( (string) $s['brand_footer'] ) ) : ?>
+			<span aria-hidden="true">&middot;</span>
+			<span><?php echo esc_html( $s['brand_footer'] ); ?></span>
+		<?php endif; ?>
+	</div>
+</footer>
+<?php wp_footer(); ?>
+</body>
+</html>
+		<?php
 		exit;
+	}
+
+	/**
+	 * Brand logo: plugin setting, then the theme's custom logo, then the bundled one.
+	 */
+	private static function brand_logo_url() {
+		$ids = array( (int) RakanZakat_Settings::get( 'brand_logo_id', 0 ), (int) get_theme_mod( 'custom_logo' ) );
+		foreach ( $ids as $id ) {
+			if ( $id ) {
+				$url = wp_get_attachment_image_url( $id, 'thumbnail' );
+				if ( $url ) {
+					return $url;
+				}
+			}
+		}
+		return RAKANZAKAT_URL . 'public/img/logo.png';
 	}
 
 	/**
