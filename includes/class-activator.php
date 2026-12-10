@@ -64,10 +64,12 @@ class RakanZakat_Activator {
 			$done['min_amount_rm1'] = 1;
 		}
 
-		// 1.9.18: dedicated "payment not completed" page.
+		// 1.9.18: dedicated "payment not completed" page. Mark it done first so a
+		// failure here can never repeat on every request.
 		if ( empty( $done['failed_page'] ) ) {
-			self::create_failed_page();
 			$done['failed_page'] = 1;
+			update_option( 'rakanzakat_migrations', $done );
+			self::create_failed_page();
 		}
 
 		update_option( 'rakanzakat_migrations', $done );
