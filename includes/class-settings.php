@@ -11,13 +11,16 @@ class RakanZakat_Settings {
 
 	const OPTION = 'rakanzakat_settings';
 
+	/** Billplz will not create a bill below RM1.00. */
+	const MIN_AMOUNT_FLOOR = 1;
+
 	public static function get_all() {
 		$defaults = array(
 			'api_key'       => '',
 			'x_signature'   => '',
 			'collection_id' => '',
 			'sandbox'       => 1,
-			'min_amount'    => 10,
+			'min_amount'    => 1,
 			'thankyou_page' => 0,
 			'failed_page'   => 0,
 			'track_admins'    => 0,
@@ -46,6 +49,9 @@ class RakanZakat_Settings {
 			'notify_admin'    => 0,
 			'notify_emails'   => '',
 			'amount_presets'  => '50,100,250,500,1000',
+			'failed_title'    => '',
+			'failed_message'  => '',
+			'failed_signoff'  => '',
 		);
 		$saved = get_option( self::OPTION, array() );
 		if ( ! is_array( $saved ) ) {
@@ -57,6 +63,14 @@ class RakanZakat_Settings {
 	public static function get( $key, $default = '' ) {
 		$all = self::get_all();
 		return isset( $all[ $key ] ) ? $all[ $key ] : $default;
+	}
+
+	/**
+	 * Minimum checkout amount in RM, never below the Billplz floor.
+	 */
+	public static function min_amount() {
+		$min = (float) str_replace( ',', '', (string) self::get( 'min_amount', self::MIN_AMOUNT_FLOOR ) );
+		return max( (float) self::MIN_AMOUNT_FLOOR, $min );
 	}
 
 	public static function update( $data ) {

@@ -12,6 +12,7 @@ class RakanZakat_Shortcode {
 	public static function register() {
 		add_shortcode( 'rakanzakat_form', array( __CLASS__, 'form' ) );
 		add_shortcode( 'rakanzakat_receipt', array( __CLASS__, 'receipt' ) );
+		add_shortcode( 'rakanzakat_failed', array( __CLASS__, 'failed' ) );
 	}
 
 	public static function enqueue_public() {
@@ -79,7 +80,7 @@ class RakanZakat_Shortcode {
 		$id_types = RakanZakat_Settings::id_types();
 		$states   = RakanZakat_Settings::states();
 		$hauls    = RakanZakat_Settings::haul_years();
-		$min      = (float) RakanZakat_Settings::get( 'min_amount', 10 );
+		$min      = RakanZakat_Settings::min_amount();
 		$presets  = array( 50, 100, 250, 500, 1000 );
 		$show_presets = 'yes' === $atts['presets'] || '1' === (string) $atts['presets'];
 		$show_header  = 'no' !== $atts['header'] && '0' !== (string) $atts['header'];
@@ -318,6 +319,83 @@ class RakanZakat_Shortcode {
 			<?php else : ?>
 				<h2>Tiada rekod pembayaran</h2>
 				<p>Jika anda baru selesai membayar, tunggu sebentar dan muat semula halaman ini.</p>
+			<?php endif; ?>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	/**
+	 * Failed / pending payment page. Contact line only shows once a support
+	 * phone or email is set in Portal > Tetapan > Jenama.
+	 *
+	 * Attributes: title, message, signoff (use | for new lines), button, button_url.
+	 */
+	public static function failed( $atts = array() ) {
+		$s    = RakanZakat_Settings::get_all();
+		$atts = shortcode_atts(
+			array(
+				'title'      => '' !== trim( (string) $s['failed_title'] ) ? $s['failed_title'] : 'Maaf, status pembayaran masih diproses.',
+				'message'    => '' !== trim( (string) $s['failed_message'] ) ? $s['failed_message'] : 'Sistem masih belum menerima status pembayaran anda.',
+				'signoff'    => '',
+				'button'     => 'Kembali Ke Halaman Utama',
+				'button_url' => home_url( '/' ),
+			),
+			is_array( $atts ) ? $atts : array(),
+			'rakanzakat_failed'
+		);
+
+		if ( '' !== trim( (string) $atts['signoff'] ) ) {
+			$signoff = explode( '|', $atts['signoff'] );
+		} elseif ( '' !== trim( (string) $s['failed_signoff'] ) ) {
+			$signoff = preg_split( '/\r\n|\r|\n/', $s['failed_signoff'] );
+		} else {
+			$signoff = array( 'Yang Benar', $s['brand_name'], $s['brand_footer'] );
+		}
+		$signoff = array_values( array_filter( array_map( 'trim', (array) $signoff ), 'strlen' ) );
+
+		$phone = trim( (string) $s['support_phone'] );
+		$email = sanitize_email( $s['support_email'] );
+		$tel   = preg_replace( '/[^0-9+]/', '', $phone );
+
+		ob_start();
+		?>
+		<div class="js-rakanzakat-form rz-failed">
+			<div class="rz-failed__icon" aria-hidden="true">
+				<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+					<g transform="rotate(-30 60 60)">
+						<rect x="30" y="14" width="60" height="14" rx="7" fill="#A97C50" stroke="#6B3410" stroke-width="4"/>
+						<rect x="30" y="92" width="60" height="14" rx="7" fill="#A97C50" stroke="#6B3410" stroke-width="4"/>
+						<path d="M38 28h44c0 18-16 24-16 32s16 14 16 32H38c0-18 16-24 16-32S38 46 38 28z" fill="#fff" stroke="#6B3410" stroke-width="4" stroke-linejoin="round"/>
+						<path d="M46 36h28c-2 8-9 12-14 16-5-4-12-8-14-16z" fill="#FF7A2F"/>
+						<path d="M60 74c6 3 12 8 14 14H46c2-6 8-11 14-14z" fill="#FF7A2F"/>
+					</g>
+				</svg>
+			</div>
+			<h2 class="rz-failed__title"><?php echo esc_html( $atts['title'] ); ?></h2>
+			<p class="rz-failed__lead"><?php echo esc_html( $atts['message'] ); ?></p>
+
+			<?php if ( $phone || $email ) : ?>
+				<?php
+				$parts = array();
+				if ( $phone ) {
+					$parts[] = 'di talian <a href="' . esc_url( 'tel:' . $tel ) . '">' . esc_html( $phone ) . '</a>';
+				}
+				if ( $email ) {
+					$parts[] = ( $phone ? 'e-melkan ke' : 'melalui e-mel' ) . ' <a href="' . esc_url( 'mailto:' . $email ) . '">' . esc_html( $email ) . '</a>';
+				}
+				?>
+				<p class="rz-failed__contact">Sebarang pertanyaan boleh berhubung dengan pihak pengurusan <?php echo implode( ' atau ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>.</p>
+			<?php endif; ?>
+
+			<?php if ( $signoff ) : ?>
+				<p class="rz-failed__signoff">
+					<?php echo implode( '<br>', array_map( 'esc_html', $signoff ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</p>
+			<?php endif; ?>
+
+			<?php if ( $atts['button'] ) : ?>
+				<a class="rz-failed__btn" href="<?php echo esc_url( $atts['button_url'] ); ?>"><?php echo esc_html( $atts['button'] ); ?></a>
 			<?php endif; ?>
 		</div>
 		<?php
