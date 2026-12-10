@@ -13,6 +13,7 @@ class RakanZakat_Shortcode {
 		add_shortcode( 'rakanzakat_form', array( __CLASS__, 'form' ) );
 		add_shortcode( 'rakanzakat_receipt', array( __CLASS__, 'receipt' ) );
 		add_shortcode( 'rakanzakat_failed', array( __CLASS__, 'failed' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'maybe_render_status' ) );
 	}
 
 	public static function enqueue_public() {
@@ -323,6 +324,35 @@ class RakanZakat_Shortcode {
 		</div>
 		<?php
 		return ob_get_clean();
+	}
+
+	/**
+	 * URL of the built-in payment status screen (no WordPress page needed).
+	 */
+	public static function status_url( $args = array() ) {
+		return add_query_arg( array_merge( array( 'rz_payment' => 'status' ), $args ), home_url( '/' ) );
+	}
+
+	/**
+	 * Render the status screen inside the active theme for ?rz_payment=status.
+	 */
+	public static function maybe_render_status() {
+		if ( ! isset( $_GET['rz_payment'] ) || 'status' !== sanitize_key( wp_unslash( $_GET['rz_payment'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		status_header( 200 );
+		nocache_headers();
+		add_filter( 'wp_robots', 'wp_robots_no_robots' );
+		add_filter(
+			'pre_get_document_title',
+			static function () {
+				return 'Status Pembayaran — ' . get_bloginfo( 'name' );
+			}
+		);
+		get_header();
+		echo self::failed(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		get_footer();
+		exit;
 	}
 
 	/**
