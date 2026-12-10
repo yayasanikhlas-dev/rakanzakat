@@ -30,7 +30,9 @@ class RakanZakat_Plugin {
 
 	private function __construct() {
 		$this->includes();
-		RakanZakat_Activator::maybe_upgrade();
+		// Upgrades flush rewrite rules and may create pages, which need $wp_rewrite;
+		// it does not exist yet during plugins_loaded, so wait for init.
+		add_action( 'init', array( 'RakanZakat_Activator', 'maybe_upgrade' ), 20 );
 		add_action( 'rest_api_init', array( 'RakanZakat_REST', 'register' ) );
 		add_action( 'init', array( 'RakanZakat_Shortcode', 'register' ) );
 		add_action( 'init', array( 'RakanZakat_Blocks', 'register_block' ) );
