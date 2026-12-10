@@ -349,10 +349,66 @@ class RakanZakat_Shortcode {
 				return 'Status Pembayaran — ' . get_bloginfo( 'name' );
 			}
 		);
-		get_header();
-		echo self::failed(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		get_footer();
+		// Own minimal header/footer instead of the theme's, so the screen stays
+		// focused; wp_head()/wp_footer() still load the plugin and theme assets.
+		$s    = RakanZakat_Settings::get_all();
+		$name = '' !== trim( (string) $s['brand_name'] ) ? $s['brand_name'] : get_bloginfo( 'name' );
+		$logo = self::brand_logo_url();
+		?><!doctype html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'rz-status-body' ); ?>>
+<?php wp_body_open(); ?>
+<header class="rz-status-header">
+	<div class="rz-status-header__inner">
+		<a class="rz-status-header__brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
+			<?php if ( $logo ) : ?>
+				<img src="<?php echo esc_url( $logo ); ?>" alt="" height="40">
+			<?php endif; ?>
+			<span><?php echo esc_html( $name ); ?></span>
+		</a>
+		<?php if ( '' !== trim( (string) $s['brand_badge'] ) ) : ?>
+			<span class="rz-status-header__badge"><?php echo esc_html( $s['brand_badge'] ); ?></span>
+		<?php endif; ?>
+	</div>
+</header>
+<main class="rz-status-main">
+	<?php echo self::failed(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+</main>
+<footer class="rz-status-footer">
+	<div class="rz-status-footer__inner">
+		<span>&copy; <?php echo esc_html( wp_date( 'Y' ) . ' ' . $name ); ?></span>
+		<?php if ( '' !== trim( (string) $s['brand_footer'] ) ) : ?>
+			<span aria-hidden="true">&middot;</span>
+			<span><?php echo esc_html( $s['brand_footer'] ); ?></span>
+		<?php endif; ?>
+	</div>
+</footer>
+<?php wp_footer(); ?>
+</body>
+</html>
+		<?php
 		exit;
+	}
+
+	/**
+	 * Brand logo: plugin setting, then the theme's custom logo, then the bundled one.
+	 */
+	private static function brand_logo_url() {
+		$ids = array( (int) RakanZakat_Settings::get( 'brand_logo_id', 0 ), (int) get_theme_mod( 'custom_logo' ) );
+		foreach ( $ids as $id ) {
+			if ( $id ) {
+				$url = wp_get_attachment_image_url( $id, 'thumbnail' );
+				if ( $url ) {
+					return $url;
+				}
+			}
+		}
+		return RAKANZAKAT_URL . 'public/img/logo.png';
 	}
 
 	/**
@@ -368,7 +424,7 @@ class RakanZakat_Shortcode {
 				'title'      => '' !== trim( (string) $s['failed_title'] ) ? $s['failed_title'] : 'Maaf, status pembayaran masih diproses.',
 				'message'    => '' !== trim( (string) $s['failed_message'] ) ? $s['failed_message'] : 'Sistem masih belum menerima status pembayaran anda.',
 				'signoff'    => '',
-				'button'     => 'Kembali Ke Halaman Utama',
+				'button'     => 'Ke Halaman Utama',
 				'button_url' => home_url( '/' ),
 			),
 			is_array( $atts ) ? $atts : array(),
@@ -388,46 +444,79 @@ class RakanZakat_Shortcode {
 		$email = sanitize_email( $s['support_email'] );
 		$tel   = preg_replace( '/[^0-9+]/', '', $phone );
 
+		// Payment reference, when Billplz sent the payer back with a token.
+		$token = isset( $_GET['rz_token'] ) ? sanitize_text_field( wp_unslash( $_GET['rz_token'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$row   = $token ? RakanZakat_Payments::get_by_token( $token ) : null;
+		$types = RakanZakat_Settings::zakat_types();
+
+		// "Try again" goes to the payment form page when the plugin created one.
+		$pages   = (array) get_option( 'rakanzakat_pages', array() );
+		$pay_url = ! empty( $pages['pay'] ) ? get_permalink( (int) $pages['pay'] ) : '';
+
 		ob_start();
 		?>
-		<div class="js-rakanzakat-form rz-failed">
-			<div class="rz-failed__icon" aria-hidden="true">
-				<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-					<g transform="rotate(-30 60 60)">
-						<rect x="30" y="14" width="60" height="14" rx="7" fill="#A97C50" stroke="#6B3410" stroke-width="4"/>
-						<rect x="30" y="92" width="60" height="14" rx="7" fill="#A97C50" stroke="#6B3410" stroke-width="4"/>
-						<path d="M38 28h44c0 18-16 24-16 32s16 14 16 32H38c0-18 16-24 16-32S38 46 38 28z" fill="#fff" stroke="#6B3410" stroke-width="4" stroke-linejoin="round"/>
-						<path d="M46 36h28c-2 8-9 12-14 16-5-4-12-8-14-16z" fill="#FF7A2F"/>
-						<path d="M60 74c6 3 12 8 14 14H46c2-6 8-11 14-14z" fill="#FF7A2F"/>
-					</g>
-				</svg>
+		<section class="js-rakanzakat-form rz-failed" aria-labelledby="rz-failed-title">
+			<div class="rz-failed__card">
+				<div class="rz-failed__icon" aria-hidden="true">
+					<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<g class="rz-failed__glass">
+							<rect x="30" y="14" width="60" height="14" rx="7" fill="#A97C50" stroke="#6B3410" stroke-width="4"/>
+							<rect x="30" y="92" width="60" height="14" rx="7" fill="#A97C50" stroke="#6B3410" stroke-width="4"/>
+							<path d="M38 28h44c0 18-16 24-16 32s16 14 16 32H38c0-18 16-24 16-32S38 46 38 28z" fill="#fff" stroke="#6B3410" stroke-width="4" stroke-linejoin="round"/>
+							<path d="M46 36h28c-2 8-9 12-14 16-5-4-12-8-14-16z" fill="#FF7A2F"/>
+							<path d="M60 74c6 3 12 8 14 14H46c2-6 8-11 14-14z" fill="#FF7A2F"/>
+						</g>
+					</svg>
+				</div>
+
+				<span class="rz-failed__badge">Belum selesai</span>
+				<h1 class="rz-failed__title" id="rz-failed-title"><?php echo esc_html( $atts['title'] ); ?></h1>
+				<p class="rz-failed__lead"><?php echo esc_html( $atts['message'] ); ?></p>
+
+				<?php if ( $row ) : ?>
+					<dl class="rz-failed__meta">
+						<div><dt>No. rujukan</dt><dd><?php echo esc_html( $row->bill_id ); ?></dd></div>
+						<div><dt>Jenis</dt><dd><?php echo esc_html( $types[ $row->zakat_type ] ?? $row->zakat_type ); ?></dd></div>
+						<div><dt>Amaun</dt><dd><?php echo esc_html( RakanZakat_Settings::format_money( $row->amount_sen ) ); ?></dd></div>
+					</dl>
+				<?php endif; ?>
+
+				<ul class="rz-failed__notes">
+					<li>Jika wang telah ditolak dari akaun anda, status akan dikemas kini secara automatik dalam beberapa minit.</li>
+					<li>Resit akan dihantar ke emel anda sebaik sahaja pembayaran disahkan.</li>
+					<li>Jika pembayaran dibatalkan, anda boleh cuba semula bila-bila masa.</li>
+				</ul>
+
+				<div class="rz-failed__actions">
+					<?php if ( $pay_url ) : ?>
+						<a class="rz-failed__btn rz-failed__btn--primary" href="<?php echo esc_url( $pay_url ); ?>">Cuba Bayar Semula</a>
+					<?php endif; ?>
+					<?php if ( $atts['button'] ) : ?>
+						<a class="rz-failed__btn <?php echo $pay_url ? 'rz-failed__btn--ghost' : 'rz-failed__btn--primary'; ?>" href="<?php echo esc_url( $atts['button_url'] ); ?>"><?php echo esc_html( $atts['button'] ); ?></a>
+					<?php endif; ?>
+				</div>
+
+				<?php if ( $phone || $email ) : ?>
+					<div class="rz-failed__contact">
+						<strong>Perlukan bantuan?</strong>
+						<span>Hubungi pihak pengurusan
+						<?php if ( $phone ) : ?>
+							di <a href="<?php echo esc_url( 'tel:' . $tel ); ?>"><?php echo esc_html( $phone ); ?></a>
+						<?php endif; ?>
+						<?php if ( $phone && $email ) : ?>atau<?php endif; ?>
+						<?php if ( $email ) : ?>
+							<a href="<?php echo esc_url( 'mailto:' . $email ); ?>"><?php echo esc_html( $email ); ?></a>
+						<?php endif; ?></span>
+					</div>
+				<?php endif; ?>
+
+				<?php if ( $signoff ) : ?>
+					<p class="rz-failed__signoff">
+						<?php echo implode( '<br>', array_map( 'esc_html', $signoff ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</p>
+				<?php endif; ?>
 			</div>
-			<h2 class="rz-failed__title"><?php echo esc_html( $atts['title'] ); ?></h2>
-			<p class="rz-failed__lead"><?php echo esc_html( $atts['message'] ); ?></p>
-
-			<?php if ( $phone || $email ) : ?>
-				<?php
-				$parts = array();
-				if ( $phone ) {
-					$parts[] = 'di talian <a href="' . esc_url( 'tel:' . $tel ) . '">' . esc_html( $phone ) . '</a>';
-				}
-				if ( $email ) {
-					$parts[] = ( $phone ? 'e-melkan ke' : 'melalui e-mel' ) . ' <a href="' . esc_url( 'mailto:' . $email ) . '">' . esc_html( $email ) . '</a>';
-				}
-				?>
-				<p class="rz-failed__contact">Sebarang pertanyaan boleh berhubung dengan pihak pengurusan <?php echo implode( ' atau ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>.</p>
-			<?php endif; ?>
-
-			<?php if ( $signoff ) : ?>
-				<p class="rz-failed__signoff">
-					<?php echo implode( '<br>', array_map( 'esc_html', $signoff ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				</p>
-			<?php endif; ?>
-
-			<?php if ( $atts['button'] ) : ?>
-				<a class="rz-failed__btn" href="<?php echo esc_url( $atts['button_url'] ); ?>"><?php echo esc_html( $atts['button'] ); ?></a>
-			<?php endif; ?>
-		</div>
+		</section>
 		<?php
 		return ob_get_clean();
 	}
