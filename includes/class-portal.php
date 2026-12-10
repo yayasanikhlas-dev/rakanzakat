@@ -811,7 +811,7 @@ document.addEventListener("click", function (e) {
 			echo '<label>ID halaman gagal<input type="number" name="failed_page" value="' . esc_attr( $s['failed_page'] ) . '"></label>';
 			echo '<label>Chip amaun (pisah koma)<input name="amount_presets" value="' . esc_attr( $s['amount_presets'] ) . '"></label></div>';
 			echo '<div class="rzp-card rzp-card-form"><h2>Halaman Gagal / Belum Selesai</h2>';
-			echo '<p>Guna shortcode <code>[rakanzakat_failed]</code>. No. telefon &amp; emel diambil dari tab Jenama (disembunyikan jika kosong).</p>';
+			echo '<p>Halaman ini dipaparkan terus oleh plugin bila pembayaran tidak berjaya (tiada page perlu dicipta). Jika mahu guna page sendiri, isi ID halaman gagal di atas dan letak shortcode <code>[rakanzakat_failed]</code>. No. telefon &amp; emel diambil dari tab Jenama (disembunyikan jika kosong).</p>';
 			echo '<label>Tajuk<input name="failed_title" placeholder="Maaf, status pembayaran masih diproses." value="' . esc_attr( $s['failed_title'] ) . '"></label>';
 			echo '<label>Mesej<input name="failed_message" placeholder="Sistem masih belum menerima status pembayaran anda." value="' . esc_attr( $s['failed_message'] ) . '"></label>';
 			echo '<label>Tandatangan (satu baris setiap ayat)<textarea name="failed_signoff" rows="3" placeholder="' . esc_attr( "Yang Benar\nNama Organisasi\nPenolong Amil Zakat Selangor" ) . '">' . esc_textarea( $s['failed_signoff'] ) . '</textarea></label></div>';

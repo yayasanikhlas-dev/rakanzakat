@@ -125,9 +125,15 @@ class RakanZakat_REST {
 		$thanks   = (int) $settings['thankyou_page'];
 		$failed   = (int) $settings['failed_page'];
 
-		$url = $paid && $thanks ? get_permalink( $thanks ) : ( $failed ? get_permalink( $failed ) : home_url( '/' ) );
+		$url = '';
+		if ( $paid ) {
+			$url = $thanks ? get_permalink( $thanks ) : '';
+		} elseif ( $failed ) {
+			$url = get_permalink( $failed );
+		}
 		if ( ! $url ) {
-			$url = home_url( '/' );
+			// No page chosen: use the built-in status screen (no page is created).
+			$url = $paid ? home_url( '/' ) : RakanZakat_Shortcode::status_url();
 		}
 
 		$url = add_query_arg(
