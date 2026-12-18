@@ -35,6 +35,7 @@ class RakanZakat_Plugin {
 		add_action( 'init', array( 'RakanZakat_Activator', 'maybe_upgrade' ), 20 );
 		add_action( 'rest_api_init', array( 'RakanZakat_REST', 'register' ) );
 		add_action( 'init', array( 'RakanZakat_Shortcode', 'register' ) );
+		RakanZakat_GTM::register();
 		add_action( 'init', array( 'RakanZakat_Blocks', 'register_block' ) );
 		add_action( 'widgets_init', array( 'RakanZakat_Blocks', 'register_widget' ) );
 		add_action( 'wp_enqueue_scripts', array( 'RakanZakat_Shortcode', 'enqueue_public' ), 40 );
@@ -59,6 +60,7 @@ class RakanZakat_Plugin {
 		require_once RAKANZAKAT_PATH . 'includes/class-campaigns.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-payments.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-tracker.php';
+		require_once RAKANZAKAT_PATH . 'includes/class-gtm.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-rest.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-shortcode.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-widget.php';

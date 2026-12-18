@@ -52,6 +52,9 @@ class RakanZakat_Settings {
 			'failed_title'    => '',
 			'failed_message'  => '',
 			'failed_signoff'  => '',
+			'gtm_id'          => '',
+			'gtm_server_url'  => '',
+			'ga4_id'          => '',
 		);
 		$saved = get_option( self::OPTION, array() );
 		if ( ! is_array( $saved ) ) {
