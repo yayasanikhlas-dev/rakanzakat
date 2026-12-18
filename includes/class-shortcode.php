@@ -310,6 +310,7 @@ class RakanZakat_Shortcode {
 					<div><dt>Jenis</dt><dd><?php echo esc_html( $types[ $row->zakat_type ] ?? $row->zakat_type ); ?></dd></div>
 					<div><dt>Amaun</dt><dd><?php echo esc_html( RakanZakat_Settings::format_money( $row->paid_amount_sen ?: $row->amount_sen ) ); ?></dd></div>
 				</dl>
+				<?php echo RakanZakat_GTM::purchase_script( $row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<?php elseif ( $row ) : ?>
 				<p class="rz-form__kicker">Belum selesai</p>
 				<h2>Pembayaran belum berjaya</h2>

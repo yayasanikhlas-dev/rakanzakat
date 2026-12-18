@@ -322,7 +322,14 @@ class RakanZakat_Portal {
 			);
 		}
 		if ( 'tracking' === $tab ) {
-			return array( 'track_admins' => empty( $p['track_admins'] ) ? 0 : 1 );
+			$gtm = strtoupper( trim( sanitize_text_field( $p['gtm_id'] ?? '' ) ) );
+			$ga4 = strtoupper( trim( sanitize_text_field( $p['ga4_id'] ?? '' ) ) );
+			return array(
+				'track_admins'   => empty( $p['track_admins'] ) ? 0 : 1,
+				'gtm_id'         => preg_match( '/^GTM-[A-Z0-9]{4,12}$/', $gtm ) ? $gtm : '',
+				'ga4_id'         => preg_match( '/^G-[A-Z0-9]{4,14}$/', $ga4 ) ? $ga4 : '',
+				'gtm_server_url' => untrailingslashit( esc_url_raw( trim( (string) ( $p['gtm_server_url'] ?? '' ) ), array( 'https' ) ) ),
+			);
 		}
 		if ( 'notifikasi' === $tab ) {
 			return array(
@@ -823,6 +830,11 @@ document.addEventListener("click", function (e) {
 		} elseif ( 'tracking' === $tab ) {
 			echo '<div class="rzp-card rzp-card-form"><h2>Tracking</h2>';
 			echo '<label class="rzp-check"><input type="checkbox" name="track_admins" value="1"' . checked( ! empty( $s['track_admins'] ), true, false ) . '> Track pelawat yang login sebagai admin</label></div>';
+			echo '<div class="rzp-card rzp-card-form"><h2>Google Tag Manager (server-side)</h2>';
+			echo '<p>Kosongkan ID GTM untuk mematikan. Tiada nama, emel, telefon atau no. pengenalan pembayar dihantar; hanya amaun, jenis zakat dan ID transaksi.</p>';
+			echo '<label>ID GTM web container<input name="gtm_id" placeholder="GTM-XXXXXXX" value="' . esc_attr( $s['gtm_id'] ) . '"></label>';
+			echo '<label>URL server container (HTTPS)<input name="gtm_server_url" placeholder="https://gtm.rakanzakat.com" value="' . esc_attr( $s['gtm_server_url'] ) . '"></label>';
+			echo '<label>ID pengukuran GA4<input name="ga4_id" placeholder="G-XXXXXXXXXX" value="' . esc_attr( $s['ga4_id'] ) . '"></label></div>';
 		} else {
 			echo '<div class="rzp-card rzp-card-form"><h2>Notifikasi</h2>';
 			echo '<label class="rzp-check"><input type="checkbox" name="notify_receipt" value="1"' . checked( ! empty( $s['notify_receipt'] ), true, false ) . '> Emel resit kepada pembayar</label>';

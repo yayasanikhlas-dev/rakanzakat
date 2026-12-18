@@ -26,6 +26,24 @@
     };
   }
 
+  function cookie(name) {
+    var m = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  // Ad-platform ids from first-party cookies only; no personal data.
+  function track() {
+    var ga = cookie("_ga").split(".");
+    var gcl = cookie("_gcl_aw").split(".");
+    var q = new URLSearchParams(location.search).get("gclid") || "";
+    return {
+      ga_client_id: ga.length >= 4 ? ga[2] + "." + ga[3] : "",
+      gclid: q || (gcl.length >= 3 ? gcl.slice(2).join(".") : ""),
+      fbp: cookie("_fbp"),
+      fbc: cookie("_fbc"),
+    };
+  }
+
   function money(value) {
     var n = parseFloat(value);
     if (isNaN(n) || n <= 0) return "RM0.00";
@@ -128,8 +146,20 @@
         amount: val(form, "amount"),
       },
       ids(),
-      utm()
+      utm(),
+      { track: track() }
     );
+
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ ecommerce: null });
+    window.dataLayer.push({
+      event: "begin_checkout",
+      ecommerce: {
+        currency: "MYR",
+        value: parseFloat(payload.amount) || 0,
+        items: [{ item_id: payload.zakat_type, item_name: payload.zakat_type, price: parseFloat(payload.amount) || 0, quantity: 1 }],
+      },
+    });
 
     fetch(RakanZakatPay.endpoint, {
       method: "POST",

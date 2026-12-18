@@ -120,7 +120,7 @@ class RakanZakat_Payments {
 				'state'           => $state,
 				'postcode'        => $postcode,
 				'haul_year'       => $haul,
-				'payer_meta'      => wp_json_encode( array( 'niat' => true ) ),
+				'payer_meta'      => wp_json_encode( array( 'niat' => true, 'track' => RakanZakat_GTM::sanitize_context( $input['track'] ?? array() ) ) ),
 				'amount_sen'      => $amount,
 				'status'          => 'pending',
 				'visitor_id'      => sanitize_text_field( $input['visitor_id'] ?? '' ),
@@ -223,6 +223,7 @@ class RakanZakat_Payments {
 
 		if ( $paid && ! $was_paid ) {
 			RakanZakat_Tracker::record_conversion( (int) $row->amount_sen, $paid_at );
+			RakanZakat_GTM::send_purchase( $row, $paid_amount );
 		}
 
 		return true;
