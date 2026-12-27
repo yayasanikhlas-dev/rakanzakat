@@ -143,7 +143,7 @@ class RakanZakat_Shortcode {
 			</div>
 			<?php endif; ?>
 			<div class="rzf-card">
-			<form method="post" novalidate>
+			<form method="post" autocomplete="on" novalidate>
 				<div class="rzf-grid-2">
 					<div>
 						<label class="rzf-label" for="rz-name">
@@ -205,7 +205,7 @@ class RakanZakat_Shortcode {
 						</div>
 						<div>
 							<label class="rzf-label" for="rz-state">Negeri <span class="rzf-req">*</span></label>
-							<select class="custom-input" id="rz-state" name="state" required>
+							<select class="custom-input" id="rz-state" name="state" autocomplete="address-level1" required>
 								<?php foreach ( $states as $key => $label ) : ?>
 									<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, 'Selangor' ); ?>><?php echo esc_html( $label ); ?></option>
 								<?php endforeach; ?>
