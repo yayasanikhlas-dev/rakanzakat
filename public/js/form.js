@@ -166,7 +166,6 @@
       credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",
-        "X-WP-Nonce": RakanZakatPay.nonce,
       },
       body: JSON.stringify(payload),
     })
