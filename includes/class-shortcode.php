@@ -54,7 +54,6 @@ class RakanZakat_Shortcode {
 			'RakanZakatPay',
 			array(
 				'endpoint' => rest_url( 'rakanzakat/v1/checkout' ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
 			)
 		);
 	}

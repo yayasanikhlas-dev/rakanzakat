@@ -52,12 +52,10 @@ class RakanZakat_REST {
 	}
 
 	public static function checkout( WP_REST_Request $request ) {
-		$nonce = $request->get_header( 'X-WP-Nonce' );
-		if ( ! $nonce ) {
-			$nonce = $request->get_param( '_wpnonce' );
-		}
-		if ( ! wp_verify_nonce( (string) $nonce, 'wp_rest' ) ) {
-			return new WP_Error( 'rz_nonce', __( 'Sesi tamat. Sila muat semula halaman.', 'rakanzakat' ), array( 'status' => 403 ) );
+		// No nonce here: the form page is full-page cached, so an embedded nonce goes
+		// stale (or belongs to another login) and WordPress rejects real payers.
+		if ( ! self::is_same_origin( (string) $request->get_header( 'Origin' ) ) ) {
+			return new WP_Error( 'rz_origin', __( 'Sila bayar melalui laman rasmi.', 'rakanzakat' ), array( 'status' => 403 ) );
 		}
 
 		$result = RakanZakat_Payments::create_checkout( $request->get_json_params() ?: $request->get_params() );
@@ -66,6 +64,21 @@ class RakanZakat_REST {
 		}
 
 		return rest_ensure_response( $result );
+	}
+
+	/**
+	 * Block cross-site form posts. Browsers send Origin on POST; if it is absent
+	 * we allow the request (rate limiting still applies).
+	 */
+	private static function is_same_origin( $origin ) {
+		if ( '' === $origin ) {
+			return true;
+		}
+		$strip = static function ( $url ) {
+			return preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+		};
+		$host = $strip( $origin );
+		return '' !== $host && in_array( $host, array( $strip( home_url() ), $strip( site_url() ) ), true );
 	}
 
 	public static function track( WP_REST_Request $request ) {
