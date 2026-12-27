@@ -129,7 +129,8 @@ class RakanZakat_REST {
 		}
 
 		$row   = $bill_id ? RakanZakat_Payments::get_by_bill( $bill_id ) : null;
-		$token = $row && ! empty( $row->receipt_token ) ? $row->receipt_token : '';
+		// The receipt token unlocks payer details, so only a Billplz-signed redirect gets it.
+		$token = $valid && $row && ! empty( $row->receipt_token ) ? $row->receipt_token : '';
 		if ( $row ) {
 			$paid = 'paid' === $row->status;
 		}
