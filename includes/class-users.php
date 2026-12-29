@@ -1,7 +1,7 @@
 <?php
 /**
- * Portal admin accounts (role rz_manager). Only WordPress administrators may
- * manage them, because a portal admin can change payment settings.
+ * Portal admin accounts (role rz_manager). WordPress administrators and portal
+ * admins may manage them. No path here grants the WordPress administrator role.
  *
  * @package RakanZakat
  */
@@ -13,7 +13,7 @@ class RakanZakat_Users {
 	const ROLE = 'rz_manager';
 
 	public static function can_manage() {
-		return current_user_can( 'manage_options' );
+		return current_user_can( 'manage_options' ) || current_user_can( 'rz_manage_portal' );
 	}
 
 	/**
