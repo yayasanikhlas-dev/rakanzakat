@@ -234,6 +234,20 @@ class RakanZakat_Portal {
 			exit;
 		}
 
+		if ( ( 'update_affiliate' === $action || 'delete_affiliate' === $action ) && self::can_admin() ) {
+			check_admin_referer( 'rz_portal_affiliate' );
+			$id     = (int) ( $_POST['affiliate_id'] ?? 0 );
+			$result = 'update_affiliate' === $action
+				? RakanZakat_Affiliates::update( $id, wp_unslash( $_POST ) )
+				: RakanZakat_Affiliates::delete( $id );
+			$args = is_wp_error( $result ) ? array( 'err' => $result->get_error_message() ) : array( 'ok' => '1' );
+			if ( is_wp_error( $result ) && 'update_affiliate' === $action ) {
+				$args['edit'] = $id;
+			}
+			wp_safe_redirect( add_query_arg( $args, self::url( 'admin', 'affiliates' ) ) );
+			exit;
+		}
+
 		if ( 'payout' === $action && self::can_admin() ) {
 			check_admin_referer( 'rz_portal_payout' );
 			$result = RakanZakat_Affiliates::pay_unpaid( (int) ( $_POST['affiliate_id'] ?? 0 ), wp_unslash( $_POST['notes'] ?? '' ) );
@@ -804,6 +818,25 @@ document.addEventListener("click", function (e) {
 		echo '</tbody></table></div>';
 	}
 
+	private static function affiliate_edit_form( $id, $rows ) {
+		foreach ( $id ? (array) $rows : array() as $row ) {
+			if ( (int) $row->id !== $id ) {
+				continue;
+			}
+			echo '<div class="rzp-card" style="margin-bottom:16px"><div class="rzp-card__title">' . self::mat( 'edit' ) . '<div><h2>Edit Affiliate</h2><p>Tukar komisen turut mengubah kiraan komisen yang belum dibayar. Tukar kod membuatkan pautan lama tidak lagi dikira.</p></div></div>';
+			echo '<form method="post" class="rzp-aff-form">';
+			wp_nonce_field( 'rz_portal_affiliate' );
+			echo '<input type="hidden" name="rz_portal_action" value="update_affiliate"><input type="hidden" name="affiliate_id" value="' . esc_attr( $row->id ) . '">';
+			echo '<label>Nama Penuh<input name="name" required value="' . esc_attr( $row->display_name ) . '"></label>';
+			echo '<label>Emel Operasi<input type="email" name="email" required value="' . esc_attr( $row->user_email ) . '"></label>';
+			echo '<label>Katalaluan baru<input type="password" name="password" minlength="8" autocomplete="new-password" placeholder="kosong = kekal"></label>';
+			echo '<label>Kod Rujukan<input name="code" required value="' . esc_attr( $row->code ) . '"></label>';
+			echo '<label>Komisen %<input type="number" step="0.01" min="0" max="100" name="commission_pct" value="' . esc_attr( $row->commission_bp / 100 ) . '"></label>';
+			echo '<label>Status<select name="status"><option value="active"' . selected( $row->status, 'active', false ) . '>Aktif</option><option value="inactive"' . selected( $row->status, 'inactive', false ) . '>Tidak Aktif</option></select></label>';
+			echo '<label><button type="submit" class="rzp-btn rzp-btn--gold">Simpan</button> <a class="rzp-btn rzp-btn--ghost" href="' . esc_url( self::url( 'admin', 'affiliates' ) ) . '">Batal</a></label></form></div>';
+		}
+	}
+
 	public static function view_admin_affiliates() {
 		$rows = RakanZakat_Affiliates::all();
 		$unpaid = 0;
@@ -820,20 +853,25 @@ document.addEventListener("click", function (e) {
 		echo '<label>Katalaluan<input type="password" name="password" required minlength="8"></label>';
 		echo '<label>Kod Rujukan<input name="code" placeholder="kosong = nombor auto"></label>';
 		echo '<label>Komisen %<input type="number" step="0.1" name="commission_pct" value="' . esc_attr( self::s( 'default_commission_pct', 10 ) ) . '"><button type="submit" class="rzp-btn rzp-btn--gold" style="margin-top:8px">Cipta Akaun</button></label></form></div>';
-		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Nama &amp; Emel</th><th>Kod</th><th>Link</th><th>Pelawat</th><th>Rujukan</th><th>Tertunggak</th><th></th></tr></thead><tbody>';
+		self::affiliate_edit_form( (int) ( $_GET['edit'] ?? 0 ), $rows );
+		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Nama &amp; Emel</th><th>Kod</th><th>Link</th><th>Pelawat</th><th>Rujukan</th><th>Tertunggak</th><th></th><th>Tindakan</th></tr></thead><tbody>';
 		if ( ! $rows ) {
-			echo '<tr><td colspan="7">Belum ada affiliate.</td></tr>';
+			echo '<tr><td colspan="8">Belum ada affiliate.</td></tr>';
 		}
 		foreach ( $rows as $row ) {
 			$st   = RakanZakat_Affiliates::stats( $row->id );
 			$link = RakanZakat_Affiliates::link( $row->code );
 			$amt  = RakanZakat_Settings::format_money( $st['unpaid_earn_sen'] );
-			echo '<tr><td class="rzp-name">' . esc_html( $row->display_name ?: $row->code ) . '<small>' . esc_html( $row->user_email ) . '</small></td><td><span class="rzp-code">' . esc_html( $row->code ) . '</span></td><td><button type="button" class="js-rzp-copy rzp-btn rzp-btn--ghost" data-copy="' . esc_attr( $link ) . '">Salin</button></td><td>' . esc_html( number_format_i18n( $st['visits'] ) ) . '</td><td>' . esc_html( number_format_i18n( $st['referrals'] ) ) . '</td><td><strong>' . esc_html( $amt ) . '</strong></td><td>';
+			echo '<tr><td class="rzp-name">' . esc_html( $row->display_name ?: $row->code ) . '<small>' . esc_html( $row->user_email ) . ( 'active' === $row->status ? '' : ' · Tidak Aktif' ) . '</small></td><td><span class="rzp-code">' . esc_html( $row->code ) . '</span></td><td><button type="button" class="js-rzp-copy rzp-btn rzp-btn--ghost" data-copy="' . esc_attr( $link ) . '">Salin</button></td><td>' . esc_html( number_format_i18n( $st['visits'] ) ) . '</td><td>' . esc_html( number_format_i18n( $st['referrals'] ) ) . '</td><td><strong>' . esc_html( $amt ) . '</strong></td><td>';
 			if ( $st['unpaid_earn_sen'] > 0 ) {
 				echo '<button type="button" class="rzp-btn rzp-btn--gold js-rzp-pay" data-id="' . esc_attr( $row->id ) . '" data-name="' . esc_attr( $row->display_name ) . '" data-amt="' . esc_attr( $amt ) . '">Bayar Komisen</button>';
 			} else {
 				echo '—';
 			}
+			echo '</td><td style="white-space:nowrap"><a class="rzp-btn rzp-btn--ghost" href="' . esc_url( add_query_arg( 'edit', (int) $row->id, self::url( 'admin', 'affiliates' ) ) ) . '">Edit</a> ';
+			echo '<form method="post" style="display:inline" onsubmit="return confirm(\'Padam affiliate ini? Akaun log masuknya turut dipadam.\')">';
+			wp_nonce_field( 'rz_portal_affiliate' );
+			echo '<input type="hidden" name="rz_portal_action" value="delete_affiliate"><input type="hidden" name="affiliate_id" value="' . esc_attr( $row->id ) . '"><button type="submit" class="rzp-btn rzp-btn--ghost">Padam</button></form>';
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';

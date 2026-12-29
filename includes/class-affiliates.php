@@ -100,7 +100,7 @@ class RakanZakat_Affiliates {
 
 	public static function unique_code( $seed ) {
 		$base = sanitize_title( $seed );
-		if ( '' === $base || ( ctype_digit( $base ) && self::by_code( $base ) ) ) {
+		if ( '' === $base || ( ctype_digit( $base ) && self::code_taken( $base ) ) ) {
 			return self::next_number();
 		}
 		if ( strlen( $base ) < 3 && ! ctype_digit( $base ) ) {
@@ -109,7 +109,7 @@ class RakanZakat_Affiliates {
 		$base = substr( $base, 0, 24 );
 		$code = $base;
 		$i    = 2;
-		while ( self::by_code( $code ) ) {
+		while ( self::code_taken( $code ) ) {
 			$code = $base . $i;
 			++$i;
 		}
@@ -123,6 +123,113 @@ class RakanZakat_Affiliates {
 		global $wpdb;
 		$max = (int) $wpdb->get_var( 'SELECT MAX(CAST(code AS UNSIGNED)) FROM ' . self::table() . " WHERE code REGEXP '^[0-9]+$'" );
 		return (string) max( 101, $max + 1 );
+	}
+
+	/**
+	 * Whether any affiliate, active or not, already holds this code.
+	 */
+	public static function code_taken( $code, $except_id = 0 ) {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table() . ' WHERE code = %s AND id <> %d', $code, (int) $except_id ) );
+	}
+
+	/**
+	 * Login details may only be changed by others while the account is purely
+	 * an affiliate, so editing an affiliate can never take over a staff account.
+	 */
+	private static function affiliate_only( $user ) {
+		return $user && array( 'rz_affiliate' ) === array_values( (array) $user->roles );
+	}
+
+	public static function update( $id, $data ) {
+		$aff = self::get( $id );
+		if ( ! $aff ) {
+			return new WP_Error( 'rz_aff_missing', 'Affiliate tidak dijumpai.' );
+		}
+		$name     = sanitize_text_field( $data['name'] ?? '' );
+		$email    = sanitize_email( $data['email'] ?? '' );
+		$password = (string) ( $data['password'] ?? '' );
+		$code     = sanitize_title( $data['code'] ?? '' );
+
+		if ( strlen( $name ) < 2 ) {
+			return new WP_Error( 'rz_aff_name', 'Sila masukkan nama affiliate.' );
+		}
+		if ( ! is_email( $email ) ) {
+			return new WP_Error( 'rz_aff_email', 'Emel affiliate tidak sah.' );
+		}
+		if ( '' !== $password && strlen( $password ) < 8 ) {
+			return new WP_Error( 'rz_aff_pass', 'Katalaluan sekurang-kurangnya 8 aksara.' );
+		}
+		if ( ! $code || self::code_taken( $code, $aff->id ) ) {
+			return new WP_Error( 'rz_aff_code', 'Kod rujukan kosong atau sudah digunakan.' );
+		}
+
+		$user = get_userdata( (int) $aff->user_id );
+		if ( $user ) {
+			$changed = $name !== $user->display_name || $email !== $user->user_email || '' !== $password;
+			if ( $changed && ! self::affiliate_only( $user ) && ! current_user_can( 'manage_options' ) ) {
+				return new WP_Error( 'rz_aff_staff', 'Akaun ini ada peranan lain. Nama, emel dan katalaluan hanya boleh diubah oleh Pentadbir WordPress.' );
+			}
+			if ( $changed ) {
+				$owner = email_exists( $email );
+				if ( $owner && (int) $owner !== (int) $user->ID ) {
+					return new WP_Error( 'rz_aff_email', 'Emel sudah digunakan akaun lain.' );
+				}
+				$update = array(
+					'ID'           => (int) $user->ID,
+					'display_name' => $name,
+					'user_email'   => $email,
+				);
+				if ( '' !== $password ) {
+					$update['user_pass'] = $password;
+				}
+				$result = wp_update_user( $update );
+				if ( is_wp_error( $result ) ) {
+					return $result;
+				}
+			}
+		}
+
+		global $wpdb;
+		$wpdb->update(
+			self::table(),
+			array(
+				'code'          => $code,
+				'commission_bp' => max( 0, min( 10000, (int) round( (float) ( $data['commission_pct'] ?? 0 ) * 100 ) ) ),
+				'status'        => 'inactive' === ( $data['status'] ?? '' ) ? 'inactive' : 'active',
+			),
+			array( 'id' => (int) $aff->id )
+		);
+		return true;
+	}
+
+	/**
+	 * Delete an affiliate that has no money history; otherwise ask to deactivate.
+	 */
+	public static function delete( $id ) {
+		$aff = self::get( $id );
+		if ( ! $aff ) {
+			return new WP_Error( 'rz_aff_missing', 'Affiliate tidak dijumpai.' );
+		}
+		global $wpdb;
+		$records = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . RakanZakat_Payments::table() . " WHERE affiliate_id = %d AND status <> 'cancelled' AND status <> 'failed'", (int) $aff->id ) );
+		$records += (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::payouts_table() . ' WHERE affiliate_id = %d', (int) $aff->id ) );
+		if ( $records ) {
+			return new WP_Error( 'rz_aff_history', 'Affiliate ini ada rekod kutipan atau bayaran komisen. Tukar status kepada Tidak Aktif.' );
+		}
+
+		$wpdb->delete( self::table(), array( 'id' => (int) $aff->id ) );
+
+		$user = get_userdata( (int) $aff->user_id );
+		if ( $user && (int) $user->ID !== get_current_user_id() ) {
+			if ( self::affiliate_only( $user ) ) {
+				require_once ABSPATH . 'wp-admin/includes/user.php';
+				wp_delete_user( (int) $user->ID );
+			} else {
+				$user->remove_role( 'rz_affiliate' );
+			}
+		}
+		return true;
 	}
 
 	public static function create( $data ) {
