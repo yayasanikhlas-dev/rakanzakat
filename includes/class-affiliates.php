@@ -250,6 +250,34 @@ class RakanZakat_Affiliates {
 		);
 	}
 
+	/**
+	 * Where a payment came from: agent code, ad source or direct.
+	 *
+	 * @return array{type:string,label:string,name:string}
+	 */
+	public static function source_of( $affiliate_id, $utm_source = '' ) {
+		static $agents = null;
+		if ( null === $agents ) {
+			$agents = array();
+			foreach ( (array) self::all() as $agent ) {
+				$agents[ (int) $agent->id ] = $agent;
+			}
+		}
+		$id = (int) $affiliate_id;
+		if ( $id && isset( $agents[ $id ] ) ) {
+			return array(
+				'type'  => 'agent',
+				'label' => 'Agent ' . $agents[ $id ]->code,
+				'name'  => (string) $agents[ $id ]->display_name,
+			);
+		}
+		$utm = trim( (string) $utm_source );
+		if ( '' !== $utm ) {
+			return array( 'type' => 'utm', 'label' => $utm, 'name' => '' );
+		}
+		return array( 'type' => 'direct', 'label' => 'Direct', 'name' => '' );
+	}
+
 	public static function referrals( $affiliate_id, $limit = 50 ) {
 		global $wpdb;
 		return $wpdb->get_results(
