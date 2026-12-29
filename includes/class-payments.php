@@ -219,6 +219,10 @@ class RakanZakat_Payments {
 			$data['status'] = sanitize_key( $params['state'] );
 		}
 
+		if ( ! $paid && in_array( $data['status'], array( 'due', 'pending' ), true ) ) {
+			$data['status'] = 'cancelled' === $row->status ? 'cancelled' : 'pending';
+		}
+
 		$wpdb->update( self::table(), $data, array( 'id' => (int) $row->id ) );
 
 		if ( $paid && ! $was_paid ) {
@@ -227,6 +231,46 @@ class RakanZakat_Payments {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Mark unpaid records older than the limit as cancelled. Billplz is asked
+	 * first, so a payment whose callback was missed is confirmed instead.
+	 * A later callback can still turn a cancelled record into paid.
+	 */
+	public static function expire_pending() {
+		$days = (int) RakanZakat_Settings::get( 'pending_days', 2 );
+		if ( $days < 1 ) {
+			return;
+		}
+
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT id, bill_id FROM ' . self::table() . " WHERE status IN ('pending','due') AND created_at < %s ORDER BY created_at ASC LIMIT 50",
+				wp_date( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS )
+			)
+		);
+
+		foreach ( (array) $rows as $row ) {
+			if ( '' !== (string) $row->bill_id ) {
+				$bill = RakanZakat_Billplz::get_bill( $row->bill_id );
+				if ( is_wp_error( $bill ) || ! isset( $bill['paid'] ) ) {
+					continue; // Unknown: try again next run.
+				}
+				if ( self::is_truthy( $bill['paid'] ) ) {
+					self::apply_callback( $bill );
+					continue;
+				}
+			}
+			$wpdb->query(
+				$wpdb->prepare(
+					'UPDATE ' . self::table() . " SET status = 'cancelled', updated_at = %s WHERE id = %d AND status IN ('pending','due')",
+					current_time( 'mysql' ),
+					(int) $row->id
+				)
+			);
+		}
 	}
 
 	public static function get_by_token( $token ) {
