@@ -278,19 +278,16 @@ class RakanZakat_Affiliates {
 		return array( 'type' => 'direct', 'label' => 'Direct', 'name' => '' );
 	}
 
-	public static function referrals( $affiliate_id, $limit = 50 ) {
+	public static function referrals( $affiliate_id, $limit = 50, $status = '' ) {
 		global $wpdb;
-		return $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT * FROM ' . RakanZakat_Payments::table() . '
-				 WHERE affiliate_id = %d AND status = %s
-				 ORDER BY paid_at DESC, id DESC
-				 LIMIT %d',
-				(int) $affiliate_id,
-				'paid',
-				(int) $limit
-			)
-		);
+		$sql    = 'SELECT * FROM ' . RakanZakat_Payments::table() . ' WHERE affiliate_id = %d';
+		$params = array( (int) $affiliate_id );
+		if ( '' !== $status ) {
+			$sql     .= ' AND status = %s';
+			$params[] = $status;
+		}
+		$params[] = (int) $limit;
+		return $wpdb->get_results( $wpdb->prepare( $sql . ' ORDER BY created_at DESC, id DESC LIMIT %d', $params ) );
 	}
 
 	public static function visits( $affiliate_id, $limit = 50 ) {

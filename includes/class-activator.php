@@ -31,6 +31,7 @@ class RakanZakat_Activator {
 
 	public static function deactivate() {
 		wp_clear_scheduled_hook( 'rakanzakat_daily_rollup' );
+		wp_clear_scheduled_hook( 'rakanzakat_expire_pending' );
 		flush_rewrite_rules();
 	}
 

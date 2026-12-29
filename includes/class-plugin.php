@@ -48,6 +48,15 @@ class RakanZakat_Plugin {
 		add_action( 'admin_enqueue_scripts', array( 'RakanZakat_Admin', 'assets' ) );
 		add_action( 'admin_init', array( 'RakanZakat_Admin', 'handle_actions' ) );
 		add_action( 'admin_post_rakanzakat_export', array( 'RakanZakat_Payments', 'export_csv' ) );
+		add_action( 'rakanzakat_expire_pending', array( 'RakanZakat_Payments', 'expire_pending' ) );
+		add_action(
+			'init',
+			static function () {
+				if ( ! wp_next_scheduled( 'rakanzakat_expire_pending' ) ) {
+					wp_schedule_event( time() + 60, 'hourly', 'rakanzakat_expire_pending' );
+				}
+			}
+		);
 		add_action( 'rakanzakat_daily_rollup', array( 'RakanZakat_Tracker', 'rollup_daily' ) );
 		add_filter( 'plugin_action_links_' . RAKANZAKAT_BASENAME, array( $this, 'action_links' ) );
 		RakanZakat_Updater::init();

@@ -316,6 +316,7 @@ class RakanZakat_Portal {
 		if ( 'pembayaran' === $tab ) {
 			return array(
 				'min_amount'     => max( 1, (float) ( $p['min_amount'] ?? 1 ) ),
+				'pending_days'   => max( 0, min( 60, (int) ( $p['pending_days'] ?? 2 ) ) ),
 				'thankyou_page'  => (int) ( $p['thankyou_page'] ?? 0 ),
 				'failed_page'    => (int) ( $p['failed_page'] ?? 0 ),
 				'amount_presets' => sanitize_text_field( $p['amount_presets'] ?? '' ),
@@ -618,11 +619,28 @@ document.addEventListener("click", function (e) {
 		return '<td class="rzp-name">' . $out . '</td>';
 	}
 
+	private static function status_filter() {
+		$status = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) );
+		return in_array( $status, array( 'paid', 'pending', 'cancelled' ), true ) ? $status : '';
+	}
+
+	private static function status_tabs( $url, $current ) {
+		echo '<div class="rzp-filter">';
+		foreach ( array( '' => 'Semua', 'paid' => 'Berjaya', 'pending' => 'Menunggu', 'cancelled' => 'Batal' ) as $key => $label ) {
+			$href = '' === $key ? $url : add_query_arg( 'status', $key, $url );
+			echo '<a class="rzp-btn ' . ( $current === $key ? 'rzp-btn--blue' : 'rzp-btn--ghost' ) . '" href="' . esc_url( $href ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</div>';
+	}
+
 	private static function status_chip( $status ) {
 		$map = array(
 			'paid'    => array( 'Berjaya', '' ),
 			'pending' => array( 'Menunggu', 'is-pending' ),
 			'failed'  => array( 'Gagal', 'is-failed' ),
+			'due'     => array( 'Menunggu', 'is-pending' ),
+			'cancelled' => array( 'Batal', 'is-failed' ),
+			'underpaid' => array( 'Kurang bayar', 'is-failed' ),
 		);
 		$item = $map[ $status ] ?? array( ucfirst( (string) $status ), 'is-pending' );
 		return '<span class="rzp-status ' . esc_attr( $item[1] ) . '">' . esc_html( $item[0] ) . '</span>';
@@ -673,10 +691,11 @@ document.addEventListener("click", function (e) {
 	}
 
 	public static function view_admin_kutipan() {
-		$q     = RakanZakat_Payments::query_payments( array( 'page' => (int) ( $_GET['paged'] ?? 1 ), 'search' => sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ) ) );
+		$q     = RakanZakat_Payments::query_payments( array( 'page' => (int) ( $_GET['paged'] ?? 1 ), 'search' => sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ), 'status' => self::status_filter() ) );
 		$types = RakanZakat_Settings::zakat_types();
 		self::page_head( 'Kutipan', 'Senarai rekod transaksi bayaran zakat melalui saluran rasmi.', 'Kutipan Berpusat' );
 		echo '<form class="rzp-filter" method="get" action="' . esc_url( self::url( 'admin', 'kutipan' ) ) . '"><input type="search" name="s" value="' . esc_attr( wp_unslash( $_GET['s'] ?? '' ) ) . '" placeholder="Cari nama, emel, IC"><button class="rzp-btn rzp-btn--blue" type="submit">Cari</button><a class="rzp-btn rzp-btn--ghost" href="' . esc_url( admin_url( 'admin-post.php?action=rakanzakat_export' ) ) . '">Eksport CSV</a></form>';
+		self::status_tabs( self::url( 'admin', 'kutipan' ), self::status_filter() );
 		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Masa</th><th>Pembayar</th><th>Jenis</th><th>Sumber</th><th>Amaun</th><th>Status</th></tr></thead><tbody>';
 		if ( ! $q['rows'] ) {
 			echo '<tr><td colspan="6">Tiada rekod.</td></tr>';
@@ -872,6 +891,7 @@ document.addEventListener("click", function (e) {
 		} elseif ( 'pembayaran' === $tab ) {
 			echo '<div class="rzp-card rzp-card-form"><h2>Pembayaran</h2>';
 			echo '<label>Amaun minimum (RM)<input type="number" step="0.01" min="1" name="min_amount" value="' . esc_attr( $s['min_amount'] ) . '"></label>';
+			echo '<label>Batalkan bayaran Menunggu selepas (hari, 0 = tidak)<input type="number" step="1" min="0" max="60" name="pending_days" value="' . esc_attr( $s['pending_days'] ) . '"></label>';
 			echo '<label>ID halaman terima kasih<input type="number" name="thankyou_page" value="' . esc_attr( $s['thankyou_page'] ) . '"></label>';
 			echo '<label>ID halaman gagal<input type="number" name="failed_page" value="' . esc_attr( $s['failed_page'] ) . '"></label>';
 			echo '<label>Chip amaun (pisah koma)<input name="amount_presets" value="' . esc_attr( $s['amount_presets'] ) . '"></label></div>';
@@ -1036,17 +1056,20 @@ document.addEventListener("click", function (e) {
 		if ( ! $aff ) {
 			return;
 		}
-		$rows = RakanZakat_Affiliates::referrals( $aff->id );
+		$filter = self::status_filter();
+		$rows   = RakanZakat_Affiliates::referrals( $aff->id, 100, $filter );
 		$all   = RakanZakat_Affiliates::stats( $aff->id );
 		$types = RakanZakat_Settings::zakat_types();
-		self::page_head( 'Kutipan', 'Bayaran berjaya melalui kod agent ' . $aff->code . '. Jumlah kutipan: ' . RakanZakat_Settings::format_money( $all['revenue_sen'] ), 'Portal Affiliate' );
-		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Tarikh</th><th>Pembayar</th><th>Jenis Zakat</th><th>Amaun</th><th>Komisen</th><th>Payout</th></tr></thead><tbody>';
+		self::page_head( 'Kutipan', 'Bayaran melalui kod agent ' . $aff->code . '. Jumlah kutipan berjaya: ' . RakanZakat_Settings::format_money( $all['revenue_sen'] ), 'Portal Affiliate' );
+		self::status_tabs( self::url( 'affiliate', 'referrals' ), $filter );
+		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Tarikh</th><th>Pembayar</th><th>Jenis Zakat</th><th>Amaun</th><th>Status</th><th>Komisen</th><th>Payout</th></tr></thead><tbody>';
 		if ( ! $rows ) {
-			echo '<tr><td colspan="6">Belum ada kutipan.</td></tr>';
+			echo '<tr><td colspan="7">Tiada rekod.</td></tr>';
 		}
 		foreach ( $rows as $row ) {
-			$kom = RakanZakat_Affiliates::commission_sen( $row->paid_amount_sen ?: $row->amount_sen, $aff->commission_bp );
-			echo '<tr><td>' . esc_html( $row->paid_at ?: $row->created_at ) . '</td><td class="rzp-name">' . esc_html( $row->payer_name ) . '</td><td>' . esc_html( $types[ $row->zakat_type ] ?? $row->zakat_type ) . '</td><td>' . esc_html( RakanZakat_Settings::format_money( $row->paid_amount_sen ?: $row->amount_sen ) ) . '</td><td><strong>' . esc_html( RakanZakat_Settings::format_money( $kom ) ) . '</strong></td><td>' . self::status_chip( $row->payout_id ? 'paid' : 'pending' ) . '</td></tr>';
+			$is_paid = 'paid' === $row->status;
+			$kom     = $is_paid ? RakanZakat_Settings::format_money( RakanZakat_Affiliates::commission_sen( $row->paid_amount_sen, $aff->commission_bp ) ) : '—';
+			echo '<tr><td>' . esc_html( $row->paid_at ?: $row->created_at ) . '</td><td class="rzp-name">' . esc_html( $row->payer_name ) . '</td><td>' . esc_html( $types[ $row->zakat_type ] ?? $row->zakat_type ) . '</td><td>' . esc_html( RakanZakat_Settings::format_money( $row->paid_amount_sen ?: $row->amount_sen ) ) . '</td><td>' . self::status_chip( $row->status ) . '</td><td><strong>' . esc_html( $kom ) . '</strong></td><td>' . ( $is_paid ? self::status_chip( $row->payout_id ? 'paid' : 'pending' ) : '—' ) . '</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}
