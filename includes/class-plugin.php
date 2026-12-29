@@ -69,6 +69,7 @@ class RakanZakat_Plugin {
 		require_once RAKANZAKAT_PATH . 'includes/class-landing.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-updater.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-affiliates.php';
+		require_once RAKANZAKAT_PATH . 'includes/class-users.php';
 		require_once RAKANZAKAT_PATH . 'includes/class-portal.php';
 		require_once RAKANZAKAT_PATH . 'admin/class-admin.php';
 	}

@@ -216,6 +216,16 @@ class RakanZakat_Portal {
 			exit;
 		}
 
+		if ( ( 'add_user' === $action || 'revoke_user' === $action ) && RakanZakat_Users::can_manage() ) {
+			check_admin_referer( 'rz_portal_users' );
+			$result = 'add_user' === $action
+				? RakanZakat_Users::add( wp_unslash( $_POST ) )
+				: RakanZakat_Users::revoke( (int) ( $_POST['user_id'] ?? 0 ) );
+			$args = is_wp_error( $result ) ? array( 'err' => $result->get_error_message() ) : array( 'ok' => '1' );
+			wp_safe_redirect( add_query_arg( $args, self::url( 'admin', 'pengguna' ) ) );
+			exit;
+		}
+
 		if ( 'add_affiliate' === $action && self::can_admin() ) {
 			check_admin_referer( 'rz_portal_affiliate' );
 			$result = RakanZakat_Affiliates::create( wp_unslash( $_POST ) );
@@ -424,7 +434,7 @@ class RakanZakat_Portal {
 	}
 
 	private static function admin_nav() {
-		return array(
+		$nav = array(
 			'dashboard'  => array( 'label' => 'Dashboard', 'icon' => 'dashboard' ),
 			'kutipan'    => array( 'label' => 'Kutipan', 'icon' => 'payments' ),
 			'pelawat'    => array( 'label' => 'Pelawat', 'icon' => 'group' ),
@@ -432,6 +442,10 @@ class RakanZakat_Portal {
 			'affiliates' => array( 'label' => 'Affiliates', 'icon' => 'badge' ),
 			'tetapan'    => array( 'label' => 'Tetapan', 'icon' => 'settings' ),
 		);
+		if ( RakanZakat_Users::can_manage() ) {
+			$nav['pengguna'] = array( 'label' => 'Pengguna', 'icon' => 'manage_accounts' );
+		}
+		return $nav;
 	}
 
 	private static function affiliate_nav() {
@@ -724,6 +738,35 @@ document.addEventListener("click", function (e) {
 		}
 		foreach ( $rows as $row ) {
 			echo '<tr><td class="rzp-name">' . esc_html( $row['name'] ) . '</td><td>' . esc_html( RakanZakat_Settings::format_money( $row['spend'] ) ) . '</td><td><strong>' . esc_html( RakanZakat_Settings::format_money( $row['revenue'] ) ) . '</strong></td><td>' . ( null !== $row['roas'] ? esc_html( $row['roas'] . 'x' ) : '—' ) . '</td></tr>';
+		}
+		echo '</tbody></table></div>';
+	}
+
+	public static function view_admin_pengguna() {
+		if ( ! RakanZakat_Users::can_manage() ) {
+			return;
+		}
+		self::page_head( 'Pengguna', 'Tambah atau buang akses admin portal. Admin portal boleh ubah tetapan pembayaran, jadi beri hanya kepada orang yang dipercayai.' );
+		echo '<div class="rzp-card" style="margin-bottom:16px"><div class="rzp-card__title">' . self::mat( 'person_add' ) . '<div><h2>Tambah Admin</h2><p>Kosongkan katalaluan untuk hantar pautan tetapan katalaluan melalui emel. Untuk affiliate, guna halaman Affiliates.</p></div></div>';
+		echo '<form method="post" class="rzp-aff-form">';
+		wp_nonce_field( 'rz_portal_users' );
+		echo '<input type="hidden" name="rz_portal_action" value="add_user">';
+		echo '<label>Nama<input name="name" required></label>';
+		echo '<label>Emel<input type="email" name="email" required></label>';
+		echo '<label>Katalaluan (pilihan)<input type="password" name="password" minlength="8" autocomplete="new-password"></label>';
+		echo '<label><button type="submit" class="rzp-btn rzp-btn--gold">Tambah Admin</button></label></form></div>';
+		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Nama &amp; Emel</th><th>Peranan</th><th></th></tr></thead><tbody>';
+		foreach ( RakanZakat_Users::all() as $user ) {
+			$is_wp = in_array( 'administrator', (array) $user->roles, true );
+			echo '<tr><td class="rzp-name">' . esc_html( $user->display_name ) . '<small>' . esc_html( $user->user_email ) . '</small></td><td>' . ( $is_wp ? 'Pentadbir WordPress' : 'Admin Portal' ) . '</td><td>';
+			if ( ! $is_wp && (int) $user->ID !== get_current_user_id() ) {
+				echo '<form method="post" onsubmit="return confirm(\'Buang akses admin pengguna ini?\')">';
+				wp_nonce_field( 'rz_portal_users' );
+				echo '<input type="hidden" name="rz_portal_action" value="revoke_user"><input type="hidden" name="user_id" value="' . esc_attr( $user->ID ) . '"><button type="submit" class="rzp-btn rzp-btn--ghost">Buang akses</button></form>';
+			} else {
+				echo '—';
+			}
+			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}
