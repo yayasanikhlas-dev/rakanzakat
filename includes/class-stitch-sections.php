@@ -690,6 +690,20 @@ class RakanZakat_Stitch_Sections {
 		return $items;
 	}
 
+	/**
+	 * Replace each row's price with the portal price for that purity, if set.
+	 */
+	public static function apply_portal_gold( $rows ) {
+		foreach ( $rows as $i => $row ) {
+			$purity = preg_replace( '/\D/', '', (string) $row['purity'] );
+			$price  = $purity ? (float) RakanZakat_Settings::get( 'gold_' . $purity, 0 ) : 0;
+			if ( $price > 0 ) {
+				$rows[ $i ]['price'] = round( $price, 2 );
+			}
+		}
+		return $rows;
+	}
+
 	public static function calculator( $args ) {
 		$catalog = RakanZakat_Settings::zakat_types();
 		$points  = isset( $args['points'] ) && is_array( $args['points'] ) ? $args['points'] : array();
@@ -709,6 +723,14 @@ class RakanZakat_Stitch_Sections {
 		foreach ( $raw as $item ) {
 			$cfgs[] = self::calc_type_cfg( $item, $catalog );
 		}
+		// Portal figures win over widget values so they are updated in one place.
+		$nisab = (float) RakanZakat_Settings::get( 'nisab_year', 0 );
+		if ( $nisab > 0 ) {
+			foreach ( $cfgs as $i => $cfg ) {
+				$cfgs[ $i ]['nisab_year']  = $nisab;
+				$cfgs[ $i ]['nisab_month'] = round( $nisab / 12, 2 );
+			}
+		}
 		$first   = $cfgs[0];
 		$pay_url = self::href( $args['btn_url'] ?? '#bayar', '#bayar' );
 		$fmt     = function ( $n ) {
@@ -717,7 +739,7 @@ class RakanZakat_Stitch_Sections {
 		$uid     = function_exists( 'wp_unique_id' ) ? wp_unique_id( 'rz-calc-type-' ) : uniqid( 'rz-calc-type-', false );
 		$income  = 'income' === $first['mode'];
 		$gold    = 'gold' === $first['mode'];
-		$gold_rows = self::gold_prices_from_args( $args );
+		$gold_rows = self::apply_portal_gold( self::gold_prices_from_args( $args ) );
 		$gold_note = trim( (string) ( $args['gold_note'] ?? 'Harga emas yang digunakan bagi tujuan kiraan zakat adalah berdasarkan harga emas semasa yang ditetapkan oleh Lembaga Zakat Selangor (LZS) dan tertakluk kepada perubahan dari semasa ke semasa.' ) );
 		$gold_src  = self::href( $args['gold_source'] ?? '', 'https://www.zakatselangor.com.my/info-semasa-nisab-emas-perak/' );
 		ob_start();
