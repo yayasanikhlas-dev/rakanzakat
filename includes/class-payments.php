@@ -372,7 +372,7 @@ class RakanZakat_Payments {
 		header( 'Content-Disposition: attachment; filename=rakanzakat-kutipan.csv' );
 
 		$out = fopen( 'php://output', 'w' );
-		fputcsv( $out, array( 'id', 'bill_id', 'nama', 'emel', 'telefon', 'id_type', 'id_number', 'jenis', 'amaun', 'status', 'dibayar_pada', 'utm_source', 'utm_campaign' ) );
+		fputcsv( $out, array( 'id', 'bill_id', 'nama', 'emel', 'telefon', 'id_type', 'id_number', 'jenis', 'amaun', 'status', 'dibayar_pada', 'utm_source', 'utm_campaign', 'sumber' ) );
 		foreach ( $rows as $row ) {
 			fputcsv(
 				$out,
@@ -390,6 +390,7 @@ class RakanZakat_Payments {
 					$row['paid_at'],
 					self::csv_safe( $row['utm_source'] ),
 					self::csv_safe( $row['utm_campaign'] ),
+					self::csv_safe( RakanZakat_Affiliates::source_of( $row['affiliate_id'] ?? 0, $row['utm_source'] )['label'] ),
 				)
 			);
 		}
