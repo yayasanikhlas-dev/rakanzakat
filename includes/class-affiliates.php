@@ -100,7 +100,7 @@ class RakanZakat_Affiliates {
 
 	public static function unique_code( $seed ) {
 		$base = sanitize_title( $seed );
-		if ( '' === $base ) {
+		if ( '' === $base || ( ctype_digit( $base ) && self::by_code( $base ) ) ) {
 			return self::next_number();
 		}
 		if ( strlen( $base ) < 3 && ! ctype_digit( $base ) ) {
