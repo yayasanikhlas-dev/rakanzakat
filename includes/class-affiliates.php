@@ -100,7 +100,10 @@ class RakanZakat_Affiliates {
 
 	public static function unique_code( $seed ) {
 		$base = sanitize_title( $seed );
-		if ( strlen( $base ) < 3 ) {
+		if ( '' === $base ) {
+			return self::next_number();
+		}
+		if ( strlen( $base ) < 3 && ! ctype_digit( $base ) ) {
 			$base = 'aff' . wp_generate_password( 6, false, false );
 		}
 		$base = substr( $base, 0, 24 );
@@ -111,6 +114,15 @@ class RakanZakat_Affiliates {
 			++$i;
 		}
 		return $code;
+	}
+
+	/**
+	 * Next free numeric agent code, starting at 101.
+	 */
+	public static function next_number() {
+		global $wpdb;
+		$max = (int) $wpdb->get_var( 'SELECT MAX(CAST(code AS UNSIGNED)) FROM ' . self::table() . " WHERE code REGEXP '^[0-9]+$'" );
+		return (string) max( 101, $max + 1 );
 	}
 
 	public static function create( $data ) {
@@ -141,7 +153,7 @@ class RakanZakat_Affiliates {
 			return $user_id;
 		}
 
-		$code = self::unique_code( ! empty( $data['code'] ) ? $data['code'] : $name );
+		$code = self::unique_code( $data['code'] ?? '' );
 		$bp   = max( 0, min( 10000, (int) round( $rate * 100 ) ) );
 
 		global $wpdb;
@@ -163,9 +175,8 @@ class RakanZakat_Affiliates {
 	}
 
 	public static function link( $code ) {
-		$pages = get_option( 'rakanzakat_pages', array() );
-		$pay   = ! empty( $pages['pay'] ) ? get_permalink( $pages['pay'] ) : home_url( '/' );
-		return add_query_arg( 'ref', $code, $pay );
+		// Affiliates share the same landing page as everyone else.
+		return add_query_arg( 'ref', $code, home_url( '/' ) );
 	}
 
 	public static function stats( $affiliate_id, $from = null, $to = null ) {
