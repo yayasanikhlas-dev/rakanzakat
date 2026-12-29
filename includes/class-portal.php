@@ -32,9 +32,10 @@ class RakanZakat_Portal {
 			$path = substr( $path, strlen( rtrim( $home, '/' ) ) );
 		}
 		$path = trim( $path, '/' );
-		if ( preg_match( '#^affiliates?(?:/.*)?$#i', $path ) && ! get_page_by_path( $path ) ) {
+		if ( preg_match( '#^(?:(affiliates?|affiliate-login|agents?|ejen)(?:/.*)?|portal|dashboard)$#i', $path, $alias ) && ! get_page_by_path( $path ) ) {
 			// Common guesses for the portal address; render() redirects them.
 			$wp->query_vars['rz_portal'] = 'alias';
+			$wp->query_vars['rz_view']   = empty( $alias[1] ) ? 'dashboard' : 'affiliates';
 			unset( $wp->query_vars['error'], $wp->query_vars['pagename'], $wp->query_vars['name'] );
 		} elseif ( preg_match( '#^admin(?:/([a-z0-9_-]+))?$#i', $path, $m ) ) {
 			$wp->query_vars['rz_portal'] = 'admin';
@@ -124,7 +125,8 @@ class RakanZakat_Portal {
 		}
 		if ( 'alias' === $portal ) {
 			nocache_headers();
-			wp_safe_redirect( self::can_admin() ? self::url( 'admin', 'affiliates' ) : self::url( 'affiliate' ) );
+			$target = sanitize_key( get_query_var( 'rz_view' ) );
+			wp_safe_redirect( self::can_admin() ? self::url( 'admin', $target ?: 'dashboard' ) : self::url( 'affiliate' ) );
 			exit;
 		}
 		$view = sanitize_key( get_query_var( 'rz_view' ) ?: 'dashboard' );
