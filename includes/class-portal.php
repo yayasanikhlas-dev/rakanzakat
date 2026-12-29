@@ -329,6 +329,7 @@ class RakanZakat_Portal {
 			foreach ( array( 'nisab_year', 'gold_999', 'gold_950', 'gold_916', 'gold_875', 'gold_835', 'gold_750' ) as $key ) {
 				$out[ $key ] = max( 0, round( (float) str_replace( ',', '', (string) ( $p[ $key ] ?? 0 ) ), 2 ) );
 			}
+			$out['nisab_label'] = sanitize_text_field( $p['nisab_label'] ?? '' );
 			return $out;
 		}
 		if ( 'affiliate' === $tab ) {
@@ -885,6 +886,7 @@ document.addEventListener("click", function (e) {
 				'gold_835'   => 'Emas 20K (835) segram (RM)',
 				'gold_750'   => 'Emas 18K (750) segram (RM)',
 			);
+			echo '<label>Tahun nisab (dipaparkan pada kalkulator)<input type="text" name="nisab_label" value="' . esc_attr( $s['nisab_label'] ) . '"></label>';
 			foreach ( $fields as $key => $label ) {
 				echo '<label>' . esc_html( $label ) . '<input type="number" step="0.01" min="0" name="' . esc_attr( $key ) . '" value="' . esc_attr( $s[ $key ] ) . '"></label>';
 			}
