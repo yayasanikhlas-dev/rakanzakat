@@ -324,6 +324,13 @@ class RakanZakat_Portal {
 				'failed_signoff' => sanitize_textarea_field( $p['failed_signoff'] ?? '' ),
 			);
 		}
+		if ( 'nisab' === $tab ) {
+			$out = array();
+			foreach ( array( 'nisab_year', 'gold_999', 'gold_950', 'gold_916', 'gold_875', 'gold_835', 'gold_750' ) as $key ) {
+				$out[ $key ] = max( 0, round( (float) str_replace( ',', '', (string) ( $p[ $key ] ?? 0 ) ), 2 ) );
+			}
+			return $out;
+		}
 		if ( 'affiliate' === $tab ) {
 			return array(
 				'default_commission_pct' => (float) ( $p['default_commission_pct'] ?? 10 ),
@@ -816,6 +823,7 @@ document.addEventListener("click", function (e) {
 			'jenama'      => 'Jenama',
 			'billplz'     => 'Billplz',
 			'pembayaran'  => 'Pembayaran',
+			'nisab'       => 'Nisab & Emas',
 			'affiliate'   => 'Affiliate',
 			'tracking'    => 'Tracking',
 			'notifikasi'  => 'Notifikasi',
@@ -865,6 +873,22 @@ document.addEventListener("click", function (e) {
 			echo '<label>Tajuk<input name="failed_title" placeholder="Maaf, status pembayaran masih diproses." value="' . esc_attr( $s['failed_title'] ) . '"></label>';
 			echo '<label>Mesej<input name="failed_message" placeholder="Sistem masih belum menerima status pembayaran anda." value="' . esc_attr( $s['failed_message'] ) . '"></label>';
 			echo '<label>Tandatangan (satu baris setiap ayat)<textarea name="failed_signoff" rows="3" placeholder="' . esc_attr( "Yang Benar\nNama Organisasi\nPenolong Amil Zakat Selangor" ) . '">' . esc_textarea( $s['failed_signoff'] ) . '</textarea></label></div>';
+		} elseif ( 'nisab' === $tab ) {
+			echo '<div class="rzp-card rzp-card-form"><h2>Nisab &amp; Harga Emas</h2>';
+			echo '<p>Digunakan oleh kalkulator zakat. Salin angka semasa dari <a href="https://www.zakatselangor.com.my/info-semasa-nisab-emas-perak/" target="_blank" rel="noopener noreferrer">laman LZS</a>. Nisab bulanan dikira automatik (setahun &divide; 12). Isi 0 untuk guna nilai widget.</p>';
+			$fields = array(
+				'nisab_year' => 'Nisab setahun (RM)',
+				'gold_999'   => 'Emas 24K (999) segram (RM)',
+				'gold_950'   => 'Emas 23K (950) segram (RM)',
+				'gold_916'   => 'Emas 22K (916) segram (RM)',
+				'gold_875'   => 'Emas 21K (875) segram (RM)',
+				'gold_835'   => 'Emas 20K (835) segram (RM)',
+				'gold_750'   => 'Emas 18K (750) segram (RM)',
+			);
+			foreach ( $fields as $key => $label ) {
+				echo '<label>' . esc_html( $label ) . '<input type="number" step="0.01" min="0" name="' . esc_attr( $key ) . '" value="' . esc_attr( $s[ $key ] ) . '"></label>';
+			}
+			echo '</div>';
 		} elseif ( 'affiliate' === $tab ) {
 			echo '<div class="rzp-card rzp-card-form"><h2>Affiliate</h2>';
 			echo '<label>Komisen lalai (%)<input type="number" step="0.1" name="default_commission_pct" value="' . esc_attr( $s['default_commission_pct'] ) . '"></label>';
