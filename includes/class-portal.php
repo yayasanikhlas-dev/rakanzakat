@@ -792,7 +792,7 @@ document.addEventListener("click", function (e) {
 		echo '<label>Nama Penuh<input name="name" required placeholder="Nama penuh amil"></label>';
 		echo '<label>Emel Operasi<input type="email" name="email" required></label>';
 		echo '<label>Katalaluan<input type="password" name="password" required minlength="8"></label>';
-		echo '<label>Kod Rujukan<input name="code" placeholder="pilihan"></label>';
+		echo '<label>Kod Rujukan<input name="code" placeholder="kosong = nombor auto"></label>';
 		echo '<label>Komisen %<input type="number" step="0.1" name="commission_pct" value="' . esc_attr( self::s( 'default_commission_pct', 10 ) ) . '"><button type="submit" class="rzp-btn rzp-btn--gold" style="margin-top:8px">Cipta Akaun</button></label></form></div>';
 		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Nama &amp; Emel</th><th>Kod</th><th>Link</th><th>Pelawat</th><th>Rujukan</th><th>Tertunggak</th><th></th></tr></thead><tbody>';
 		if ( ! $rows ) {
