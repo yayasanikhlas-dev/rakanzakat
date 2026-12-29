@@ -57,6 +57,7 @@ class RakanZakat_Settings {
 			'ga4_id'          => '',
 			// LZS figures (Julai-Disember 2026). Edit in Portal > Tetapan > Nisab & Emas.
 			'nisab_year'      => 38748,
+			'nisab_label'     => '2026',
 			'gold_999'        => 514.15,
 			'gold_950'        => 488.45,
 			'gold_916'        => 470.97,

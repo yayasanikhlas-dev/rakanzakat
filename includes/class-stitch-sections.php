@@ -691,6 +691,22 @@ class RakanZakat_Stitch_Sections {
 	}
 
 	/**
+	 * Saved widget text can quote an old year and old figures; rewrite both.
+	 */
+	public static function apply_nisab_text( $args, $nisab, $label ) {
+		$label = trim( $label );
+		$year  = '' === $label ? '' : ' ' . esc_html( $label );
+		if ( ! empty( $args['card_badge'] ) && '' !== $label ) {
+			$args['card_badge'] = preg_replace( '/\bLZS 20\d\d\b/', 'LZS ' . $label, $args['card_badge'] );
+		}
+		if ( ! empty( $args['card_intro'] ) ) {
+			$text = 'Nisab' . $year . ': <strong>RM' . number_format( $nisab, 0 ) . ' / RM' . number_format( $nisab / 12, 2 ) . ' bln</strong>';
+			$args['card_intro'] = preg_replace( '~Nisab\s+20\d\d:\s*<strong>.*?</strong>~s', $text, $args['card_intro'] );
+		}
+		return $args;
+	}
+
+	/**
 	 * Replace each row's price with the portal price for that purity, if set.
 	 */
 	public static function apply_portal_gold( $rows ) {
@@ -730,6 +746,9 @@ class RakanZakat_Stitch_Sections {
 				$cfgs[ $i ]['nisab_year']  = $nisab;
 				$cfgs[ $i ]['nisab_month'] = round( $nisab / 12, 2 );
 			}
+		}
+		if ( $nisab > 0 ) {
+			$args = self::apply_nisab_text( $args, $nisab, (string) RakanZakat_Settings::get( 'nisab_label', '' ) );
 		}
 		$first   = $cfgs[0];
 		$pay_url = self::href( $args['btn_url'] ?? '#bayar', '#bayar' );
