@@ -416,7 +416,7 @@ class RakanZakat_Payments {
 		header( 'Content-Disposition: attachment; filename=rakanzakat-kutipan.csv' );
 
 		$out = fopen( 'php://output', 'w' );
-		fputcsv( $out, array( 'id', 'bill_id', 'nama', 'emel', 'telefon', 'id_type', 'id_number', 'jenis', 'amaun', 'status', 'dibayar_pada', 'utm_source', 'utm_campaign', 'sumber' ) );
+		fputcsv( $out, array( 'id', 'bill_id', 'nama', 'emel', 'telefon', 'id_type', 'id_number', 'jenis', 'amaun', 'status', 'dibayar_pada', 'utm_source', 'utm_campaign', 'sumber', 'alamat_1', 'alamat_2', 'poskod', 'bandar', 'negeri', 'haul' ) );
 		foreach ( $rows as $row ) {
 			fputcsv(
 				$out,
@@ -435,6 +435,12 @@ class RakanZakat_Payments {
 					self::csv_safe( $row['utm_source'] ),
 					self::csv_safe( $row['utm_campaign'] ),
 					self::csv_safe( RakanZakat_Affiliates::source_of( $row['affiliate_id'] ?? 0, $row['utm_source'] )['label'] ),
+					self::csv_safe( $row['address_1'] ?? '' ),
+					self::csv_safe( $row['address_2'] ?? '' ),
+					self::csv_safe( $row['postcode'] ?? '' ),
+					self::csv_safe( $row['city'] ?? '' ),
+					self::csv_safe( $row['state'] ?? '' ),
+					self::csv_safe( $row['haul_year'] ?? '' ),
 				)
 			);
 		}
