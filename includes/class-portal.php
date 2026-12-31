@@ -730,12 +730,13 @@ document.addEventListener("click", function (e) {
 		self::page_head( 'Kutipan', 'Senarai rekod transaksi bayaran zakat melalui saluran rasmi.', 'Kutipan Berpusat' );
 		echo '<form class="rzp-filter" method="get" action="' . esc_url( self::url( 'admin', 'kutipan' ) ) . '"><input type="search" name="s" value="' . esc_attr( wp_unslash( $_GET['s'] ?? '' ) ) . '" placeholder="Cari nama, emel, IC"><button class="rzp-btn rzp-btn--blue" type="submit">Cari</button><a class="rzp-btn rzp-btn--ghost" href="' . esc_url( admin_url( 'admin-post.php?action=rakanzakat_export' ) ) . '">Eksport CSV</a></form>';
 		self::status_tabs( self::url( 'admin', 'kutipan' ), self::status_filter() );
-		echo '<div class="rzp-card"><table class="rzp-table"><thead><tr><th>Masa</th><th>Pembayar</th><th>Jenis</th><th>Sumber</th><th>Amaun</th><th>Status</th></tr></thead><tbody>';
+		echo '<div class="rzp-card" style="overflow-x:auto"><table class="rzp-table"><thead><tr><th>Masa</th><th>Pembayar</th><th>Alamat</th><th>Jenis</th><th>Haul</th><th>Sumber</th><th>Amaun</th><th>Status</th></tr></thead><tbody>';
 		if ( ! $q['rows'] ) {
-			echo '<tr><td colspan="6">Tiada rekod.</td></tr>';
+			echo '<tr><td colspan="8">Tiada rekod.</td></tr>';
 		}
 		foreach ( $q['rows'] as $row ) {
-			echo '<tr><td>' . esc_html( $row->created_at ) . '</td><td class="rzp-name">' . esc_html( $row->payer_name ) . '<small>' . esc_html( $row->payer_email ) . ( ! empty( $row->id_number ) ? ' · ' . esc_html( $row->id_number ) : '' ) . '</small></td><td><span class="rzp-type">' . esc_html( $types[ $row->zakat_type ] ?? $row->zakat_type ) . '</span></td>' . self::source_cell( $row ) . '<td><strong>' . esc_html( RakanZakat_Settings::format_money( 'paid' === $row->status ? $row->paid_amount_sen : $row->amount_sen ) ) . '</strong></td><td>' . self::status_chip( $row->status ) . '</td></tr>';
+			$address = implode( ', ', array_filter( array( $row->address_1 ?? '', $row->address_2 ?? '', trim( ( $row->postcode ?? '' ) . ' ' . ( $row->city ?? '' ) ), $row->state ?? '' ) ) );
+			echo '<tr><td>' . esc_html( $row->created_at ) . '</td><td class="rzp-name">' . esc_html( $row->payer_name ) . '<small>' . esc_html( $row->payer_email ) . ( ! empty( $row->id_number ) ? ' · ' . esc_html( $row->id_number ) : '' ) . '</small></td><td>' . esc_html( $address ? $address : '—' ) . '</td><td><span class="rzp-type">' . esc_html( $types[ $row->zakat_type ] ?? $row->zakat_type ) . '</span></td><td>' . esc_html( ! empty( $row->haul_year ) ? $row->haul_year : '—' ) . '</td>' . self::source_cell( $row ) . '<td><strong>' . esc_html( RakanZakat_Settings::format_money( 'paid' === $row->status ? $row->paid_amount_sen : $row->amount_sen ) ) . '</strong></td><td>' . self::status_chip( $row->status ) . '</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}
