@@ -655,12 +655,12 @@ document.addEventListener("click", function (e) {
 
 	private static function status_filter() {
 		$status = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) );
-		return in_array( $status, array( 'paid', 'pending', 'cancelled' ), true ) ? $status : '';
+		return in_array( $status, array( 'paid', 'pending', 'failed', 'cancelled' ), true ) ? $status : '';
 	}
 
 	private static function status_tabs( $url, $current ) {
 		echo '<div class="rzp-filter">';
-		foreach ( array( '' => 'Semua', 'paid' => 'Berjaya', 'pending' => 'Menunggu', 'cancelled' => 'Batal' ) as $key => $label ) {
+		foreach ( array( '' => 'Semua', 'paid' => 'Berjaya', 'pending' => 'Menunggu', 'failed' => 'Gagal', 'cancelled' => 'Batal' ) as $key => $label ) {
 			$href = '' === $key ? $url : add_query_arg( 'status', $key, $url );
 			echo '<a class="rzp-btn ' . ( $current === $key ? 'rzp-btn--blue' : 'rzp-btn--ghost' ) . '" href="' . esc_url( $href ) . '">' . esc_html( $label ) . '</a>';
 		}
@@ -728,7 +728,7 @@ document.addEventListener("click", function (e) {
 		$q     = RakanZakat_Payments::query_payments( array( 'page' => (int) ( $_GET['paged'] ?? 1 ), 'search' => sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) ), 'status' => self::status_filter() ) );
 		$types = RakanZakat_Settings::zakat_types();
 		self::page_head( 'Kutipan', 'Senarai rekod transaksi bayaran zakat melalui saluran rasmi.', 'Kutipan Berpusat' );
-		echo '<form class="rzp-filter" method="get" action="' . esc_url( self::url( 'admin', 'kutipan' ) ) . '"><input type="search" name="s" value="' . esc_attr( wp_unslash( $_GET['s'] ?? '' ) ) . '" placeholder="Cari nama, emel, IC"><button class="rzp-btn rzp-btn--blue" type="submit">Cari</button><a class="rzp-btn rzp-btn--ghost" href="' . esc_url( admin_url( 'admin-post.php?action=rakanzakat_export' ) ) . '">Eksport CSV</a></form>';
+		echo '<form class="rzp-filter" method="get" action="' . esc_url( self::url( 'admin', 'kutipan' ) ) . '"><input type="search" name="s" value="' . esc_attr( wp_unslash( $_GET['s'] ?? '' ) ) . '" placeholder="Cari nama, emel, IC"><button class="rzp-btn rzp-btn--blue" type="submit">Cari</button><a class="rzp-btn rzp-btn--ghost" href="' . esc_url( add_query_arg( array_filter( array( 'action' => 'rakanzakat_export', 'status' => self::status_filter() ) ), admin_url( 'admin-post.php' ) ) ) . '">Eksport CSV</a></form>';
 		self::status_tabs( self::url( 'admin', 'kutipan' ), self::status_filter() );
 		echo '<div class="rzp-card" style="overflow-x:auto"><table class="rzp-table"><thead><tr><th>Masa</th><th>Pembayar</th><th>Alamat</th><th>Jenis</th><th>Haul</th><th>Sumber</th><th>Amaun</th><th>Status</th></tr></thead><tbody>';
 		if ( ! $q['rows'] ) {

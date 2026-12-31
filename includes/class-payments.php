@@ -409,11 +409,19 @@ class RakanZakat_Payments {
 		}
 
 		global $wpdb;
-		$rows = $wpdb->get_results( 'SELECT * FROM ' . self::table() . ' ORDER BY created_at DESC', ARRAY_A );
+		$status = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( in_array( $status, array( 'paid', 'pending', 'failed', 'cancelled' ), true ) ) {
+			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE status = %s ORDER BY created_at DESC', $status ), ARRAY_A );
+		} else {
+			$status = '';
+			$rows   = $wpdb->get_results( 'SELECT * FROM ' . self::table() . ' ORDER BY created_at DESC', ARRAY_A );
+		}
+
+		$names = array( 'paid' => '-berjaya', 'pending' => '-menunggu', 'failed' => '-gagal', 'cancelled' => '-batal' );
 
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=rakanzakat-kutipan.csv' );
+		header( 'Content-Disposition: attachment; filename=rakanzakat-kutipan' . ( $names[ $status ] ?? '' ) . '.csv' );
 
 		$out = fopen( 'php://output', 'w' );
 		fputcsv( $out, array( 'id', 'bill_id', 'nama', 'emel', 'telefon', 'id_type', 'id_number', 'jenis', 'amaun', 'status', 'dibayar_pada', 'utm_source', 'utm_campaign', 'sumber', 'alamat_1', 'alamat_2', 'poskod', 'bandar', 'negeri', 'haul' ) );
